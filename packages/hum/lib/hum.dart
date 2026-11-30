@@ -40,6 +40,7 @@ export 'src/nodes/effects/bitcrusher.dart';
 export 'src/nodes/effects/chorus.dart';
 export 'src/nodes/effects/delay.dart';
 export 'src/nodes/effects/freeverb.dart';
+export 'src/nodes/effects/phaser.dart';
 export 'src/nodes/effects/saturator.dart';
 export 'src/nodes/filters/comb_filter.dart';
 export 'src/nodes/filters/dc_block.dart';
