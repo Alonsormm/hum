@@ -11,6 +11,24 @@ typedef SamplePlayerParams = ({
   int? loopEnd,
 });
 
+/// Playhead position and playback-state telemetry reading emitted by
+/// [SamplePlayer].
+class const SamplePlayerReading({
+  /// Current fractional playhead position in buffer frames.
+  required final double position,
+
+  /// Normalized playhead progress across the buffer in `[0.0, 1.0]`.
+  required final double progress,
+
+  /// Whether playback is currently active.
+  required final bool isPlaying,
+}) {
+  @override
+  String toString() =>
+      'SamplePlayerReading(position: ${position.toStringAsFixed(1)}, '
+      'progress: ${progress.toStringAsFixed(3)}, isPlaying: $isPlaying)';
+}
+
 /// Plays back an [AudioBuffer] loaded into the [AudioEngine] via
 /// [AudioHost.loadBuffer].
 ///
@@ -44,7 +62,8 @@ class SamplePlayer({
   /// End frame of the playback / loop region (exclusive, defaults to the
   /// buffer's full length).
   final int? loopEnd,
-}) extends AudioNode<SamplePlayerProcessor> {
+}) extends AudioNode<SamplePlayerProcessor>
+    with TelemetryNode<SamplePlayerReading> {
   static const triggerInlet = 0;
   static const rateInlet = 1;
 
@@ -126,6 +145,13 @@ class SamplePlayer({
     loopStart: loopStart,
     loopEnd: loopEnd,
   );
+
+  @override
+  SamplePlayerReading decodeTelemetry(Float32List data) => SamplePlayerReading(
+    position: data[0],
+    progress: data[1],
+    isPlaying: data[2] >= 0.5,
+  );
 }
 
 /// Runtime processor for [SamplePlayer].
@@ -138,7 +164,7 @@ class SamplePlayerProcessor({
   bool loop = false,
   int loopStart = 0,
   int? loopEnd,
-}) implements BufferAwareProcessor {
+}) implements BufferAwareProcessor, TelemetryProcessor {
   BufferId _bufferId = bufferId;
   double _rate = rate;
   bool _loop = loop;
@@ -153,6 +179,10 @@ class SamplePlayerProcessor({
   bool _initializedPosition = false;
   double _position = 0.0;
   double _prevTrigger = 0.0;
+  bool _telemetryDirty = false;
+
+  @override
+  int get telemetryLength => 3;
 
   /// Whether playback is currently active.
   bool get isPlaying => _playing;
@@ -219,6 +249,7 @@ class SamplePlayerProcessor({
 
     final int bufChannels = buf.numChannels;
     final bool isLooping = _loop;
+    bool wasActiveInBlock = _playing;
 
     for (int i = 0; i < n; i++) {
       final double r = rateBuf != null ? rateBuf[i] : _rate;
@@ -229,6 +260,7 @@ class SamplePlayerProcessor({
           _playing = true;
           _initializedPosition = true;
           _position = r < 0.0 ? (end - 1).toDouble() : start.toDouble();
+          wasActiveInBlock = true;
         }
         _prevTrigger = trig;
       }
@@ -239,6 +271,8 @@ class SamplePlayerProcessor({
         }
         continue;
       }
+
+      wasActiveInBlock = true;
 
       final int idx = _position.floor();
       final double frac = _position - idx;
@@ -291,5 +325,25 @@ class SamplePlayerProcessor({
         _playing = false;
       }
     }
+
+    if (wasActiveInBlock) {
+      _telemetryDirty = true;
+    }
+  }
+
+  @override
+  bool writeTelemetry(Float32List out, int offset) {
+    if (!_telemetryDirty) return false;
+    _telemetryDirty = false;
+
+    final buf = _buffer;
+    final int len = buf?.length ?? 0;
+    final double pos = _position;
+    final double progress = len > 0 ? (pos / len).clamp(0.0, 1.0) : 0.0;
+
+    out[offset] = pos;
+    out[offset + 1] = progress;
+    out[offset + 2] = _playing ? 1.0 : 0.0;
+    return true;
   }
 }

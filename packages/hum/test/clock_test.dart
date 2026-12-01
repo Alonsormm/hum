@@ -97,5 +97,66 @@ void main() {
         expect(pipeline.outputs[1][1], equals(0.0));
       },
     );
+
+    test('emits phase, tickCount, and gate state via TelemetryNode', () async {
+      const context = ProcessContext(sampleRate: 1000, vectorSize: 20);
+      final host = SyncAudioHost(
+        context: context,
+        telemetryInterval: const Duration(milliseconds: 10),
+      );
+
+      // 20 Hz -> 50 samples per cycle (100 samples = 2 cycles, 2 ticks).
+      final clock = Clock(
+        frequency: const .value(20.0),
+        pulseWidth: const .value(0.5),
+      );
+      expect(host.setGraph(root: Out.mono(clock.trigger)), isEmpty);
+
+      final channel = host.telemetryOf(clock)!;
+      final readings = <ClockReading>[];
+      final sub = channel.stream.listen(readings.add);
+
+      // 5 blocks * 20 = 100 samples -> 2 full cycles, ending at phase 0.0 (willTrigger).
+      await host.renderBlocks(5);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(readings, isNotEmpty);
+      final last = readings.last;
+      expect(last.tickCount, equals(2));
+      expect(last.phase, closeTo(0.0, 1e-4));
+      expect(last.isHigh, isFalse);
+
+      await sub.cancel();
+      await host.dispose();
+    });
+
+    test(
+      'ClockProcessor writeTelemetry tracks state and skips idle flushes',
+      () {
+        const context = ProcessContext(sampleRate: 120, vectorSize: 12);
+        // 10 Hz at 120 Hz -> 12 samples/cycle, pulseWidth 0.5 -> 6 high, 6 low.
+        final proc = ClockProcessor(frequency: 10.0, pulseWidth: 0.5);
+        final gate = Float32List(12);
+        final trig = Float32List(12);
+        final telemetry = Float32List(3);
+
+        expect(proc.writeTelemetry(telemetry, 0), isFalse);
+
+        proc.process(context, [], [gate, trig]);
+        expect(proc.writeTelemetry(telemetry, 0), isTrue);
+        expect(telemetry[0], closeTo(0.0, 1e-6));
+        expect(telemetry[1], equals(1.0));
+        expect(telemetry[2], equals(0.0)); // last sample (11) was low
+        expect(proc.writeTelemetry(telemetry, 0), isFalse);
+
+        // 5 Hz at 120 Hz -> 12 samples = half cycle -> phase = 0.5, sample 11 high.
+        final halfProc = ClockProcessor(frequency: 5.0, pulseWidth: 0.5);
+        halfProc.process(context, [], [gate, trig]);
+        expect(halfProc.writeTelemetry(telemetry, 0), isTrue);
+        expect(telemetry[0], closeTo(0.5, 1e-6));
+        expect(telemetry[1], equals(1.0));
+        expect(telemetry[2], equals(1.0));
+      },
+    );
   });
 }

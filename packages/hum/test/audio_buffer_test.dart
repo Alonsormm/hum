@@ -412,5 +412,87 @@ void main() {
 
       await host.dispose();
     });
+
+    test(
+      'emits playhead progress and stop transition via SamplePlayer telemetry',
+      () async {
+        const context = ProcessContext(sampleRate: 48000, vectorSize: 16);
+        final host = SyncAudioHost(
+          context: context,
+          telemetryInterval: const Duration(milliseconds: 5),
+        );
+
+        // 1200 frames = 25 ms at 48 kHz.
+        final handle = host.loadBuffer(
+          AudioBuffer.mono(Float32List(1200), sampleRate: 48000),
+        );
+        final player = SamplePlayer(buffer: handle);
+        expect(host.setGraph(root: Out.mono(player.outlet)), isEmpty);
+
+        final channel = host.telemetryOf(player)!;
+        final readings = <SamplePlayerReading>[];
+        final sub = channel.stream.listen(readings.add);
+
+        // 30 blocks * 16 = 480 frames (10 ms) -> mid-playback.
+        await host.renderBlocks(30);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(readings, isNotEmpty);
+        final mid = readings.last;
+        expect(mid.isPlaying, isTrue);
+        expect(mid.position, greaterThan(0.0));
+        expect(mid.position, lessThan(1200.0));
+        expect(mid.progress, greaterThan(0.0));
+        expect(mid.progress, lessThan(1.0));
+
+        // 60 more blocks -> 1440 frames > 1200 -> one-shot has finished.
+        await host.renderBlocks(60);
+        await Future<void>.delayed(Duration.zero);
+
+        final endReading = channel.latest!;
+        expect(endReading.isPlaying, isFalse);
+        expect(endReading.progress, equals(1.0));
+        expect(endReading.position, greaterThanOrEqualTo(1200.0));
+
+        final countAtStop = readings.length;
+
+        // Idle blocks after completion should not emit redundant frames.
+        await host.renderBlocks(40);
+        await Future<void>.delayed(Duration.zero);
+        expect(readings.length, equals(countAtStop));
+
+        await sub.cancel();
+        await host.dispose();
+      },
+    );
+
+    test(
+      'triggered SamplePlayer stays silent on telemetry until triggered',
+      () {
+        const context = ProcessContext(sampleRate: 48000, vectorSize: 16);
+        final proc = SamplePlayerProcessor(
+          bufferId: const BufferId(1),
+          numChannels: 1,
+          hasTrigger: true,
+        );
+        proc.bindBuffers(
+          (_) => AudioBuffer.mono(Float32List(32), sampleRate: 48000),
+        );
+
+        final trig = Float32List(16);
+        final out = Float32List(16);
+        final telemetry = Float32List(3);
+
+        proc.process(context, [trig], [out]);
+        expect(proc.writeTelemetry(telemetry, 0), isFalse);
+
+        trig[0] = 1.0;
+        proc.process(context, [trig], [out]);
+        expect(proc.writeTelemetry(telemetry, 0), isTrue);
+        expect(telemetry[0], closeTo(16.0, 1e-6));
+        expect(telemetry[1], closeTo(0.5, 1e-6));
+        expect(telemetry[2], equals(1.0));
+      },
+    );
   });
 }
