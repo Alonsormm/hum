@@ -7,11 +7,11 @@ import 'package:test/test.dart';
 void main() {
   group('SvfFilter node', () {
     test('declares expected inlets and outlets', () {
-      final osc = SineOscillator(frequency: .value(440));
+      final osc = SineOscillator(frequency: const .value(440));
       final svf = SvfFilter(
         input: osc.outlet,
-        cutoff: .value(1000),
-        resonance: .value(2.0),
+        cutoff: const .value(1000),
+        resonance: const .value(2.0),
       );
 
       expect(svf.inlets.length, equals(3));
@@ -32,9 +32,9 @@ void main() {
     });
 
     test('supports signal inlets for cutoff and resonance', () {
-      final osc = SineOscillator(frequency: .value(440));
-      final lfoCutoff = SineOscillator(frequency: .value(2));
-      final lfoRes = SineOscillator(frequency: .value(1));
+      final osc = SineOscillator(frequency: const .value(440));
+      final lfoCutoff = SineOscillator(frequency: const .value(2));
+      final lfoRes = SineOscillator(frequency: const .value(1));
 
       final svf = SvfFilter(
         input: osc.outlet,
@@ -57,7 +57,7 @@ void main() {
 
   group('SvfFilterProcessor frequency response', () {
     test('exhibits correct DC behavior for all outputs', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final processor = SvfFilterProcessor(cutoff: 1000, resonance: 0.7071);
 
       final inBuffer = Float32List(64);
@@ -93,7 +93,7 @@ void main() {
     });
 
     test('exhibits correct Nyquist behavior for lowpass and highpass', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final processor = SvfFilterProcessor(cutoff: 1000, resonance: 0.7071);
 
       final inBuffer = Float32List(64);
@@ -128,7 +128,7 @@ void main() {
       const cutoff = 1000.0;
       const q = 5.0;
 
-      final context = ProcessContext(sampleRate: sampleRate, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: sampleRate, vectorSize: 64);
       final processor = SvfFilterProcessor(cutoff: cutoff, resonance: q);
 
       final inBuffer = Float32List(64);
@@ -171,7 +171,7 @@ void main() {
     });
 
     test('remains stable under audio-rate cutoff modulation', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final processor = SvfFilterProcessor(cutoff: null, resonance: 4.0);
 
       final inBuffer = Float32List(64);
@@ -217,12 +217,12 @@ void main() {
 
   group('SvfFilter in compiled pipeline', () {
     test('renders lowpass and bandpass in graph pipeline', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final noise = NoiseGenerator.white(seed: 1234);
       final svf = SvfFilter(
         input: noise.outlet,
-        cutoff: .value(800),
-        resonance: .value(2.0),
+        cutoff: const .value(800),
+        resonance: const .value(2.0),
       );
 
       final pipeline = compilePipeline(

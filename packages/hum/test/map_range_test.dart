@@ -29,7 +29,7 @@ void main() {
         outHigh: 500.0,
       );
 
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final inBuf = Float32List.fromList([-1.0, 0.0, 0.5, 1.0]);
       final outBuf = Float32List(4);
 
@@ -88,7 +88,7 @@ void main() {
         outHigh: 10.0,
       );
 
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final inBuf = Float32List.fromList([0.0, 0.5, 1.0, 0.0]);
       final outBuf = Float32List(4);
 
@@ -110,7 +110,7 @@ void main() {
       final osc = SineOscillator(frequency: const .value(100));
       final mapped = osc.mapRange(200.0, 400.0);
 
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final result = compilePipeline(root: mapped.outlet.out, context: context);
       expect(result.pipeline, isNotNull);
 

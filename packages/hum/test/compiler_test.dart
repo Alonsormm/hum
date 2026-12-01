@@ -23,13 +23,13 @@ class _LoopNode extends AudioNode<AudioProcessor> {
 
 void main() {
   test('discoverNodes finds all upstream reachable nodes', () {
-    final sine = SineOscillator(frequency: .value(440));
-    final mult = Mult.mono(value: .value(0.5), input: sine.outlet);
-    final pan = StereoPan(input: mult.outlets[0], pan: .value(0.0));
+    final sine = SineOscillator(frequency: const .value(440));
+    final mult = Mult.mono(value: const .value(0.5), input: sine.outlet);
+    final pan = StereoPan(input: mult.outlets[0], pan: const .value(0.0));
     final dac = Dac(channels: [pan.left, pan.right]);
 
     // An unattached node that should NOT be discovered
-    final orphan = SineOscillator(frequency: .value(880));
+    final orphan = SineOscillator(frequency: const .value(880));
 
     final discovered = discoverNodes([dac]);
 
@@ -39,9 +39,9 @@ void main() {
   });
 
   test('topologicalSort sorts nodes in correct execution order', () {
-    final sine = SineOscillator(frequency: .value(440));
-    final mult = Mult.mono(value: .value(0.5), input: sine.outlet);
-    final pan = StereoPan(input: mult.outlets[0], pan: .value(0.0));
+    final sine = SineOscillator(frequency: const .value(440));
+    final mult = Mult.mono(value: const .value(0.5), input: sine.outlet);
+    final pan = StereoPan(input: mult.outlets[0], pan: const .value(0.0));
     final dac = Dac(channels: [pan.left, pan.right]);
 
     final discovered = discoverNodes([dac]);
@@ -64,10 +64,10 @@ void main() {
   });
 
   test('compilePipeline builds and executes complete rendering pipeline', () {
-    final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
-    final sine = SineOscillator(frequency: .value(440));
-    final mult = Mult.mono(value: .value(0.5), input: sine.outlet);
-    final pan = StereoPan(input: mult.outlets[0], pan: .value(0.0));
+    final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
+    final sine = SineOscillator(frequency: const .value(440));
+    final mult = Mult.mono(value: const .value(0.5), input: sine.outlet);
+    final pan = StereoPan(input: mult.outlets[0], pan: const .value(0.0));
     final dac = Dac(channels: [pan.left, pan.right]);
 
     final pipeline = compilePipeline(root: dac, context: context).pipeline!;
@@ -89,15 +89,15 @@ void main() {
   });
 
   test('AudioPipeline.update updates live processor without rebuild', () {
-    final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
-    final sine = SineOscillator(frequency: .value(440));
-    final mult = Mult.mono(value: .value(1.0), input: sine.outlet);
+    final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
+    final sine = SineOscillator(frequency: const .value(440));
+    final mult = Mult.mono(value: const .value(1.0), input: sine.outlet);
     final pipeline = compilePipeline(root: mult, context: context).pipeline!;
     final processor = pipeline.processorOf(mult);
     expect(processor.value, equals(1.0));
 
     // Update mult node to 0.5
-    final updatedMult = Mult.mono(value: .value(0.5), input: sine.outlet);
+    final updatedMult = Mult.mono(value: const .value(0.5), input: sine.outlet);
     pipeline.update(mult, updatedMult);
 
     expect(processor.value, equals(0.5));
@@ -124,7 +124,7 @@ void main() {
     test(
       'compilePipeline returns CompileResult with switch pattern matching',
       () {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final osc = SineOscillator(frequency: const .value(440));
 
         final successResult = compilePipeline(root: osc, context: context);

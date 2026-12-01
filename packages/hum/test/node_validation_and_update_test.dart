@@ -10,7 +10,7 @@ void main() {
 
   group('ControlParam isSignal, isValue, and canUpdate', () {
     test('isSignal and isValue report expected boolean flags', () {
-      final valParam = ControlParam.value(440.0);
+      final valParam = const ControlParam.value(440.0);
       final sigParam = ControlParam.signal(osc1.outlet);
       final streamParam = ControlParam.stream(
         const Stream<double>.empty(),
@@ -28,8 +28,8 @@ void main() {
     });
 
     test('canUpdate handles value, signal, and null matching', () {
-      final val1 = ControlParam.value(1.0);
-      final val2 = ControlParam.value(2.0);
+      final val1 = const ControlParam.value(1.0);
+      final val2 = const ControlParam.value(2.0);
       final sig1 = ControlParam.signal(osc1.outlet);
       final sig2 = ControlParam.signal(osc2.outlet);
       const ControlParam<double>? nullParam = null;

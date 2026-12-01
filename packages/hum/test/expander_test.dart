@@ -199,7 +199,7 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
       final inAmp = dbToGain(-12.0); // above -20 dB threshold
       final inBuffer = Float32List(vectorSize)..fillRange(0, vectorSize, inAmp);
       final outBuffer = Float32List(vectorSize);
@@ -227,7 +227,7 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
       // Input at -30 dB -> 10 dB below threshold
       // 2:1 downward expansion -> additional -10 dB attenuation -> output at -40 dB
       final inAmp = dbToGain(-30.0);
@@ -258,7 +258,7 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
       // Input at -40 dB (20 dB below threshold) -> unclamped would be -60 dB, clamped to -12 dB
       final inAmp = dbToGain(-40.0);
       final inBuffer = Float32List(vectorSize)..fillRange(0, vectorSize, inAmp);
@@ -289,7 +289,7 @@ void main() {
         );
 
         const vectorSize = 8;
-        final context = ProcessContext(
+        final context = const ProcessContext(
           sampleRate: 44100,
           vectorSize: vectorSize,
         );
@@ -339,7 +339,7 @@ void main() {
       );
 
       const vectorSize = 4;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
       final inBuf = Float32List(vectorSize);
       final outBuf = Float32List(vectorSize);
 
@@ -383,7 +383,7 @@ void main() {
       );
 
       const vectorSize = 4;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
       final outBuf = Float32List(vectorSize);
 
       // 1. Starts closed: -23 dB is below open threshold (-20 dB) -> stays closed
@@ -434,7 +434,7 @@ void main() {
       );
 
       const vectorSize = 40;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -477,7 +477,7 @@ void main() {
       );
 
       const vectorSize = 400;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -524,7 +524,7 @@ void main() {
         );
 
         const vectorSize = 8;
-        final context = ProcessContext(
+        final context = const ProcessContext(
           sampleRate: 44100,
           vectorSize: vectorSize,
         );
@@ -567,7 +567,7 @@ void main() {
         final out = Out.mono(gate.outlet);
 
         const vectorSize = 32;
-        final context = ProcessContext(
+        final context = const ProcessContext(
           sampleRate: 44100,
           vectorSize: vectorSize,
         );

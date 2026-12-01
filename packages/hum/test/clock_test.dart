@@ -34,7 +34,7 @@ void main() {
       // 10 Hz at 80 Hz sample rate => 8 samples per cycle
       const sampleRate = 80;
       const vectorSize = 8;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -79,7 +79,7 @@ void main() {
       'can be compiled in AudioPipeline targeting both gate and trigger',
       () {
         final clock = Clock.bpm(120);
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final pipeline = compilePipeline(
           targetOutputs: [clock.gate, clock.trigger],
           context: context,

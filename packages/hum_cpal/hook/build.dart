@@ -7,7 +7,7 @@ void main(List<String> args) async {
     // This is necessary to not try to `cargo build` for web builds.
     if (!input.config.buildCodeAssets) return;
 
-    await RustBuilder(
+    await const RustBuilder(
       assetName: 'src/cpal_bindings.dart',
     ).run(input: input, output: output);
   });

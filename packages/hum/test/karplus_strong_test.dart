@@ -221,7 +221,7 @@ void main() {
           pickPosition: 0.25,
           damping: 0.4,
         );
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 256);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 256);
 
         // Gate stays low -> strictly silent output.
         final zeroGate = Float32List(256);
@@ -479,7 +479,7 @@ void main() {
     test('damping updates glide smoothly without click discontinuities', () {
       const sampleRate = 44100;
       const blockSize = 256;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: blockSize,
       );
@@ -566,7 +566,7 @@ void main() {
         damping: const .value(0.35),
       );
 
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 256);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 256);
       final engine = AudioEngine(context: context);
       final snapshot = compileGraph(root: Out.mono(ks.outlet)).snapshot!;
       engine.applyDiff(diffGraph(GraphSnapshot.empty, snapshot));

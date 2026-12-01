@@ -45,7 +45,7 @@ void main() {
     });
 
     test('samples on rising edge and holds value steady', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 8);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 8);
       final processor = SahProcessor(
         numChannels: 1,
         threshold: 0.5,
@@ -101,7 +101,7 @@ void main() {
     });
 
     test('samples on falling edge', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 8);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 8);
       final processor = SahProcessor(
         numChannels: 1,
         threshold: 0.5,
@@ -150,7 +150,7 @@ void main() {
     });
 
     test('samples on both rising and falling edges', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 8);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 8);
       final processor = SahProcessor(
         numChannels: 1,
         threshold: 0.0,
@@ -203,7 +203,7 @@ void main() {
     });
 
     test('retains trigger state across block boundaries', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = SahProcessor(
         numChannels: 1,
         threshold: 0.5,
@@ -231,7 +231,7 @@ void main() {
     });
 
     test('samples multi-channel audio independently with shared trigger', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = SahProcessor(
         numChannels: 2,
         threshold: 0.5,
@@ -282,7 +282,7 @@ void main() {
     test(
       'compiles inside AudioPipeline and responds to live parameter updates',
       () {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 128);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 128);
         final clock = Clock(
           frequency: const .value(1000),
         ); // triggers every ~44 samples

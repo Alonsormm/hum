@@ -40,7 +40,7 @@ void main() {
       () {
         const sampleRate = 1000;
         const vectorSize = 16;
-        final context = ProcessContext(
+        final context = const ProcessContext(
           sampleRate: sampleRate,
           vectorSize: vectorSize,
         );
@@ -74,7 +74,7 @@ void main() {
     test('supports negative feedback for odd harmonics / inverted phase', () {
       const sampleRate = 1000;
       const vectorSize = 16;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -105,7 +105,7 @@ void main() {
     test('1-pole feedback damping attenuates high frequency transients', () {
       const sampleRate = 1000;
       const vectorSize = 32;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -147,7 +147,7 @@ void main() {
     test('interpolates sub-sample fractional delays accurately', () {
       const sampleRate = 1000;
       const vectorSize = 16;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -175,7 +175,7 @@ void main() {
     test('respects dry/wet balance', () {
       const sampleRate = 1000;
       const vectorSize = 16;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );

@@ -33,7 +33,7 @@ void main() {
 
     test('processor handles 0, 1, 2, and N inputs', () {
       const vectorSize = 8;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
 
       // 0 inputs -> silence
       final p0 = SumProcessor(numInputs: 0);
@@ -84,7 +84,7 @@ void main() {
     });
 
     test('compiles and executes in pipeline', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final osc1 = SineOscillator(frequency: const .value(100));
       final osc2 = SineOscillator(frequency: const .value(200));
 

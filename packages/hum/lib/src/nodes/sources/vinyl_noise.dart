@@ -130,28 +130,28 @@ class VinylNoise({
   @override
   List<AudioNodeError> get errors => [
     if (crackle.valueOrNull != null && crackle.valueOrNull! < 0.0)
-      AudioNodeParamError(
+      const AudioNodeParamError(
         param: 'crackle',
         error: 'Crackle gain must be non-negative',
       ),
     if (hiss.valueOrNull != null && hiss.valueOrNull! < 0.0)
-      AudioNodeParamError(
+      const AudioNodeParamError(
         param: 'hiss',
         error: 'Hiss gain must be non-negative',
       ),
     if (warp.valueOrNull != null &&
         (warp.valueOrNull! < 0.0 || warp.valueOrNull! > 1.0))
-      AudioNodeParamError(
+      const AudioNodeParamError(
         param: 'warp',
         error: 'Warp amount must be between 0.0 and 1.0',
       ),
     if (density.valueOrNull != null && density.valueOrNull! < 0.0)
-      AudioNodeParamError(
+      const AudioNodeParamError(
         param: 'density',
         error: 'Click density must be non-negative',
       ),
     if (rpm <= 0.0)
-      AudioNodeParamError(
+      const AudioNodeParamError(
         param: 'rpm',
         error: 'Turntable RPM must be positive',
       ),

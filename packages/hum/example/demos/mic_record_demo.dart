@@ -10,7 +10,7 @@ void main(List<String> args) async {
   const outputFile = 'tmp/mic_recording.wav';
   const recordDurationSeconds = 5;
 
-  final context = ProcessContext(
+  final context = const ProcessContext(
     sampleRate: sampleRate,
     vectorSize: vectorSize,
   );

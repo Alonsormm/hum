@@ -6,8 +6,8 @@ import 'package:test/test.dart';
 void main() {
   group('Add node', () {
     test('declares expected inlets and outlets', () {
-      final osc = SineOscillator(frequency: .value(440));
-      final add = Add.mono(value: .value(0.5), input: osc.outlet);
+      final osc = SineOscillator(frequency: const .value(440));
+      final add = Add.mono(value: const .value(0.5), input: osc.outlet);
 
       expect(add.inlets.length, equals(2));
       expect(add.inlets[Add.valueInlet].source, isNull);
@@ -16,7 +16,7 @@ void main() {
     });
 
     test('adds constant scalar offset', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = AddProcessor(value: 0.5, numChannels: 1);
 
       final inBuf = Float32List.fromList([0.0, 0.25, -0.5, 0.5]);
@@ -31,7 +31,7 @@ void main() {
     });
 
     test('adds audio-rate signal offset', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = AddProcessor(value: null, numChannels: 1);
 
       final valBuf = Float32List.fromList([0.1, 0.2, 0.3, 0.4]);
@@ -47,7 +47,7 @@ void main() {
     });
 
     test('compiles and executes inside AudioPipeline', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final osc = SineOscillator(frequency: const .value(440));
       final add = Add.mono(value: const .value(0.5), input: osc.outlet);
       final pipeline = compilePipeline(root: add, context: context).pipeline!;
@@ -61,8 +61,8 @@ void main() {
 
   group('Mult node', () {
     test('declares expected inlets and outlets', () {
-      final osc = SineOscillator(frequency: .value(440));
-      final mult = Mult.mono(value: .value(0.5), input: osc.outlet);
+      final osc = SineOscillator(frequency: const .value(440));
+      final mult = Mult.mono(value: const .value(0.5), input: osc.outlet);
 
       expect(mult.inlets.length, equals(2));
       expect(mult.inlets[Mult.valueInlet].source, isNull);
@@ -71,7 +71,7 @@ void main() {
     });
 
     test('multiplies constant scalar factor', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = MultProcessor(value: 0.5, numChannels: 1);
 
       final inBuf = Float32List.fromList([0.0, 1.0, -0.5, 0.8]);
@@ -86,7 +86,7 @@ void main() {
     });
 
     test('multiplies audio-rate signal (ring modulation / AM)', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = MultProcessor(value: null, numChannels: 1);
 
       final carrierBuf = Float32List.fromList([0.5, -0.5, 1.0, -1.0]);
@@ -102,7 +102,7 @@ void main() {
     });
 
     test('compiles and executes inside AudioPipeline with scalar and audio-rate mod', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final carrier = SineOscillator(frequency: const .value(440));
       final modulator = SineOscillator(frequency: const .value(100));
 
@@ -124,7 +124,7 @@ void main() {
     test('interpolates gain smoothly on update when interpTime > 0', () {
       const sampleRate = 1000;
       const vectorSize = 32;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -163,7 +163,7 @@ void main() {
     test('snaps gain immediately when interpTime is 0.0', () {
       const sampleRate = 1000;
       const vectorSize = 32;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );

@@ -5,9 +5,9 @@ import 'package:test/test.dart';
 
 void main() {
   test('dsp library exports core symbols and builds simple graph', () {
-    final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
-    final sine = SineOscillator(frequency: .value(440));
-    final mult = Mult.mono(value: .value(0.8), input: sine.outlet);
+    final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
+    final sine = SineOscillator(frequency: const .value(440));
+    final mult = Mult.mono(value: const .value(0.8), input: sine.outlet);
     final pipeline = compilePipeline(root: mult, context: context).pipeline!;
     expect(pipeline.numChannels, equals(1));
     pipeline.process();
@@ -15,7 +15,7 @@ void main() {
   });
 
   test('square oscillator supports raw and PolyBLEP waveforms', () {
-    final context = ProcessContext(sampleRate: 8, vectorSize: 4);
+    final context = const ProcessContext(sampleRate: 8, vectorSize: 4);
     final rawOutput = Float32List(4);
     final correctedOutput = Float32List(4);
 
@@ -35,7 +35,7 @@ void main() {
   });
 
   test('sawtooth oscillator supports raw and PolyBLEP waveforms', () {
-    final context = ProcessContext(sampleRate: 8, vectorSize: 4);
+    final context = const ProcessContext(sampleRate: 8, vectorSize: 4);
     final rawOutput = Float32List(4);
     final correctedOutput = Float32List(4);
 
@@ -55,7 +55,7 @@ void main() {
   });
 
   test('triangle oscillator supports raw and PolyBLEP waveforms', () {
-    final context = ProcessContext(sampleRate: 8, vectorSize: 4);
+    final context = const ProcessContext(sampleRate: 8, vectorSize: 4);
     final rawOutput = Float32List(4);
     final correctedOutput = Float32List(4);
 
@@ -77,7 +77,7 @@ void main() {
   });
 
   test('PolyBLEP oscillators remain bounded with reverse frequency', () {
-    final context = ProcessContext(sampleRate: 8, vectorSize: 4);
+    final context = const ProcessContext(sampleRate: 8, vectorSize: 4);
     final squareOutput = Float32List(4);
     final sawtoothOutput = Float32List(4);
     final triangleOutput = Float32List(4);

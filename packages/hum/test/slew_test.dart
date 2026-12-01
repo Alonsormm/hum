@@ -63,7 +63,7 @@ void main() {
     });
 
     test('instantaneous passthrough when rise and fall are 0.0', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = SlewProcessor(numChannels: 1, rise: 0.0, fall: 0.0);
 
       final inBuf = Float32List.fromList([0.0, 1.0, -0.5, 0.75]);
@@ -78,7 +78,7 @@ void main() {
 
     test('limits linear rise rate correctly', () {
       // sampleRate: 100 Hz, rise: 1.0 s -> maxRise = 1.0 / (1.0 * 100) = 0.01 per sample
-      final context = ProcessContext(sampleRate: 100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 100, vectorSize: 4);
       final processor = SlewProcessor(numChannels: 1, rise: 1.0, fall: 0.0);
 
       // Input step jump to 1.0
@@ -95,14 +95,14 @@ void main() {
 
     test('limits linear fall rate correctly', () {
       // sampleRate: 100 Hz, fall: 0.5 s -> maxFall = 1.0 / (0.5 * 100) = 0.02 per sample
-      final context = ProcessContext(sampleRate: 100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 100, vectorSize: 4);
       final processor = SlewProcessor(numChannels: 1, rise: 0.0, fall: 0.5);
 
       // Start by jumping to 1.0 with no rise limiting
       final stepUp = Float32List.fromList([1.0, 1.0, 1.0, 1.0]);
       final stepUpOut = Float32List(4);
       processor.process(
-        ProcessContext(sampleRate: 100, vectorSize: 4),
+        const ProcessContext(sampleRate: 100, vectorSize: 4),
         [stepUp],
         [stepUpOut],
       );
@@ -122,7 +122,7 @@ void main() {
 
     test('handles asymmetric rise and fall times', () {
       // sampleRate: 100 Hz, rise: 0.5 s (0.02/sample), fall: 1.0 s (0.01/sample)
-      final context = ProcessContext(sampleRate: 100, vectorSize: 8);
+      final context = const ProcessContext(sampleRate: 100, vectorSize: 8);
       final processor = SlewProcessor(numChannels: 1, rise: 0.5, fall: 1.0);
 
       final inBuf = Float32List.fromList([
@@ -152,7 +152,7 @@ void main() {
     });
 
     test('preserves state across block boundaries', () {
-      final context = ProcessContext(sampleRate: 100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 100, vectorSize: 4);
       final processor = SlewProcessor(numChannels: 1, rise: 1.0, fall: 1.0);
 
       final block1In = Float32List.fromList([1.0, 1.0, 1.0, 1.0]);
@@ -175,7 +175,7 @@ void main() {
     });
 
     test('processes multiple channels independently', () {
-      final context = ProcessContext(sampleRate: 100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 100, vectorSize: 4);
       final processor = SlewProcessor(numChannels: 2, rise: 1.0, fall: 1.0);
 
       final leftIn = Float32List.fromList([1.0, 1.0, 1.0, 1.0]);
@@ -197,7 +197,7 @@ void main() {
     });
 
     test('supports audio-rate modulation of slew rates', () {
-      final context = ProcessContext(sampleRate: 100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 100, vectorSize: 4);
       // null static rise/fall indicates control by audio inlets
       final processor = SlewProcessor(numChannels: 1, rise: null, fall: null);
 
@@ -237,7 +237,7 @@ void main() {
 
       final pipeline = compilePipeline(
         root: slew,
-        context: ProcessContext(sampleRate: 44100, vectorSize: 64),
+        context: const ProcessContext(sampleRate: 44100, vectorSize: 64),
       ).pipeline!;
       pipeline.process();
       expect(pipeline.outputs[0].length, equals(64));
@@ -249,7 +249,7 @@ void main() {
       final slew = Slew.mono(input: osc.outlet, time: const .value(0.5));
       final pipeline = compilePipeline(
         root: slew,
-        context: ProcessContext(sampleRate: 44100, vectorSize: 64),
+        context: const ProcessContext(sampleRate: 44100, vectorSize: 64),
       ).pipeline!;
       pipeline.process();
       expect(pipeline.outputs[0].length, equals(64));

@@ -39,7 +39,7 @@ void main() {
     });
 
     test('subtracts constant scalar offset', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = SubtractProcessor(value: 0.25, numChannels: 1);
 
       final inBuf = Float32List.fromList([1.0, 0.5, 0.0, -0.5]);
@@ -58,7 +58,7 @@ void main() {
     });
 
     test('subtracts audio-rate vector signal', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = SubtractProcessor(value: null, numChannels: 1);
 
       final valBuf = Float32List.fromList([0.1, 0.2, 0.3, 0.4]);
@@ -80,7 +80,7 @@ void main() {
     test(
       'operator - syntax creates Subtract node and cancels identical signals',
       () {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final saw = SawtoothOscillator(frequency: const .value(220));
 
         // S - S == 0
@@ -110,7 +110,7 @@ void main() {
     });
 
     test('compiles and executes inside AudioPipeline with live updates', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final osc = SineOscillator(frequency: const .value(440));
       final sub = Subtract.mono(input: osc.outlet, value: const .value(0.5));
 

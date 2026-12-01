@@ -31,7 +31,7 @@ void main() {
       final processor = chance.createProcessor();
 
       const vectorSize = 64;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
 
       final inBuf = Float32List(vectorSize);
       inBuf[10] = 1.0;
@@ -63,7 +63,7 @@ void main() {
       final processor = chance.createProcessor();
 
       const vectorSize = 64;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
 
       final inBuf = Float32List(vectorSize);
       inBuf[10] = 1.0;
@@ -99,7 +99,7 @@ void main() {
         final processor = chance.createProcessor();
 
         const vectorSize = 100;
-        final context = ProcessContext(
+        final context = const ProcessContext(
           sampleRate: 44100,
           vectorSize: vectorSize,
         );
@@ -160,7 +160,7 @@ void main() {
       final processor = chance.createProcessor();
 
       const vectorSize = 32;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
 
       final inBuf = Float32List(vectorSize);
       inBuf[5] = 0.85; // Accented hit
@@ -185,7 +185,7 @@ void main() {
       );
       final processor = chance.createProcessor();
 
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       int hitsA = 0;
       int hitsB = 0;
 
@@ -217,7 +217,7 @@ void main() {
           probability: const .value(0.5),
         );
 
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final pipeline = compilePipeline(
           root: chance,
           context: context,

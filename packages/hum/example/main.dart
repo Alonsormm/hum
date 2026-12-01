@@ -6,7 +6,7 @@ void main() {
   print('=== hum DSP Synth Demo ===');
   const sampleRate = 44100;
   const vectorSize = 64;
-  final context = ProcessContext(
+  final context = const ProcessContext(
     sampleRate: sampleRate,
     vectorSize: vectorSize,
   );

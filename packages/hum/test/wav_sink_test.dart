@@ -7,9 +7,9 @@ import 'package:test/test.dart';
 void main() {
   group('WavSink', () {
     test('WavSink.memory records audio and builds valid WAV in memory', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
-      final sine = SineOscillator(frequency: .value(440));
-      final pan = StereoPan(input: sine.outlet, pan: .value(0.0));
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final sine = SineOscillator(frequency: const .value(440));
+      final pan = StereoPan(input: sine.outlet, pan: const .value(0.0));
       final sink = WavSink.memory(
         channels: [pan.left, pan.right],
         format: WavFormat.pcm16,
@@ -55,8 +55,8 @@ void main() {
       });
       final tmpFile = File('${tempDir.path}/test_sink.wav');
 
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
-      final sine = SineOscillator(frequency: .value(440));
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final sine = SineOscillator(frequency: const .value(440));
       final sink = WavSink.file(
         channels: [sine.outlet],
         path: tmpFile.path,

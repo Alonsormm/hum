@@ -16,7 +16,7 @@ linter:
     initialize_in_field_declaration: true
     library_private_types_in_public_api: false
     noop_primitive_operations: true
-    # prefer_const_constructors: true # TODO: there are like 500 of these and there are problems node equality
+    prefer_const_constructors: true
     prefer_final_fields: true
     prefer_final_locals: true
     prefer_single_quotes: true

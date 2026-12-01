@@ -8,7 +8,7 @@ import 'package:hum_codecs/native.dart';
 // Builds a randomised drum pattern.
 
 Future<void> main() async {
-  final sr = 44100, vs = 64, tempo = Tempo(140);
+  final sr = 44100, vs = 64, tempo = const Tempo(140);
   final context = ProcessContext(sampleRate: sr, vectorSize: vs);
   final host = await IsolateAudioHost.spawn(context: context);
   final stopwatch = Stopwatch()..start();
@@ -45,8 +45,8 @@ Future<void> main() async {
   final drums = Sum(inputs: [kicks, snares, hats]);
   final reverb = Freeverb.mono(
     input: drums.outlet,
-    roomSize: .value(0.7),
-    mix: .value(0.4),
+    roomSize: const .value(0.7),
+    mix: const .value(0.4),
   );
   final comp = Compressor.stereo(
     reverb.left,

@@ -22,7 +22,7 @@ void main() {
     });
 
     test('inverts sample polarity in processor', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = InvertProcessor(numChannels: 1);
 
       final inBuf = Float32List.fromList([1.0, -0.5, 0.0, 0.75]);
@@ -47,7 +47,7 @@ void main() {
     test(
       'summing a signal with its inverted self produces complete silence',
       () {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final osc = SawtoothOscillator(frequency: const .value(220));
 
         // Null test: S + (-S) == 0
@@ -67,7 +67,7 @@ void main() {
     );
 
     test('compiles and renders inside multi-channel AudioPipeline', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final left = SineOscillator(frequency: const .value(440));
       final right = SineOscillator(frequency: const .value(880));
 

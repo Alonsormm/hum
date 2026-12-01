@@ -45,7 +45,7 @@ void main() {
     });
 
     test('tracks live input when gate is high and holds last sample when gate drops', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 8);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 8);
       final processor = TahProcessor(
         numChannels: 1,
         threshold: 0.5,
@@ -100,7 +100,7 @@ void main() {
     });
 
     test('supports inverted activeHigh polarity (tracks when low, holds when high)', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 8);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 8);
       final processor = TahProcessor(
         numChannels: 1,
         threshold: 0.5,
@@ -152,7 +152,7 @@ void main() {
     });
 
     test('retains held value across block boundaries', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = TahProcessor(
         numChannels: 1,
         threshold: 0.5,
@@ -175,7 +175,7 @@ void main() {
     });
 
     test('tracks and holds multi-channel audio independently', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = TahProcessor(
         numChannels: 2,
         threshold: 0.5,
@@ -225,7 +225,7 @@ void main() {
     });
 
     test('compiles inside AudioPipeline and updates live parameters', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final clock = Clock(frequency: const .value(1000));
       final saw = SawtoothOscillator(frequency: const .value(100));
       final tah = Tah.mono(

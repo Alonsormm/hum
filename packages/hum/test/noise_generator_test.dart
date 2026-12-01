@@ -27,7 +27,7 @@ void main() {
     });
 
     test('reproducible with explicit seed', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
 
       final p1 = NoiseGeneratorProcessor(type: NoiseType.white, seed: 12345);
       final p2 = NoiseGeneratorProcessor(type: NoiseType.white, seed: 12345);
@@ -42,7 +42,7 @@ void main() {
     });
 
     test('different seeds produce different sequences', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
 
       final p1 = NoiseGeneratorProcessor(type: NoiseType.white, seed: 111);
       final p2 = NoiseGeneratorProcessor(type: NoiseType.white, seed: 222);
@@ -57,9 +57,9 @@ void main() {
     });
 
     test('processes in compiled pipeline', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 128);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 128);
       final noise = NoiseGenerator.pink(seed: 999);
-      final mult = Mult.mono(value: .value(0.5), input: noise.outlet);
+      final mult = Mult.mono(value: const .value(0.5), input: noise.outlet);
       final pipeline = compilePipeline(root: mult, context: context).pipeline!;
       pipeline.process();
       final output = pipeline.outputs[0];
@@ -70,7 +70,7 @@ void main() {
     });
 
     test('white, pink, and brown remain bounded over multiple buffers', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 256);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 256);
 
       for (final type in NoiseType.values) {
         final processor = NoiseGeneratorProcessor(type: type, seed: 54321);
@@ -89,7 +89,7 @@ void main() {
     });
 
     test('processor update updates noise type dynamically', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final processor = NoiseGeneratorProcessor(
         type: NoiseType.white,
         seed: 777,

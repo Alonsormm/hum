@@ -46,7 +46,7 @@ void main() {
     });
 
     test('processor shapes tanh curve smoothly', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = SaturatorProcessor(
         numChannels: 1,
         drive: 1.0,
@@ -70,7 +70,7 @@ void main() {
     });
 
     test('processor shapes cubic curve with zero corner derivative', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 8);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 8);
       final processor = SaturatorProcessor(
         numChannels: 1,
         drive: 1.0,
@@ -107,7 +107,7 @@ void main() {
     });
 
     test('processor shapes algebraic and atan curves', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
 
       final algProc = SaturatorProcessor(
         numChannels: 1,
@@ -138,7 +138,7 @@ void main() {
     });
 
     test('processor wavefolding inverts peaks past ceiling', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = SaturatorProcessor(
         numChannels: 1,
         mode: SaturationMode.wavefold,
@@ -161,7 +161,7 @@ void main() {
     });
 
     test('asymmetric bias injects even harmonic asymmetry with zero DC offset on silence', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = SaturatorProcessor(
         numChannels: 1,
         drive: 1.0,
@@ -184,7 +184,7 @@ void main() {
     });
 
     test('mix parameter blends smoothly between dry and wet', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final inBuf = Float32List.fromList([0.5, 0.5, 0.5, 0.5]);
       final outBuf = Float32List(4);
 
@@ -249,7 +249,7 @@ void main() {
     });
 
     test('compiles and executes inside AudioPipeline with live updates', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final saw = SawtoothOscillator(frequency: const .value(100));
       final sat = Saturator.mono(saw.outlet, drive: const .value(1.0));
       final pipeline = compilePipeline(root: sat, context: context).pipeline!;
@@ -272,7 +272,7 @@ void main() {
     });
 
     test('handles dynamic audio-rate modulation of drive and bias', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = SaturatorProcessor(
         numChannels: 1,
         mode: SaturationMode.cubic,
@@ -297,7 +297,7 @@ void main() {
     test(
       'modulates drive dynamically via ControlParam.signal in AudioPipeline',
       () {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final lfo = SineOscillator(frequency: const .value(5));
         final osc = SineOscillator(frequency: const .value(200));
         final sat = Saturator.mono(
@@ -314,7 +314,7 @@ void main() {
     );
 
     test('interpolates drive smoothly across parameter updates', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final processor = SaturatorProcessor(
         numChannels: 1,
         mode: SaturationMode.tanh,

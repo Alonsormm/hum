@@ -71,7 +71,7 @@ void main() {
           hasReset: false,
         );
 
-        final context = ProcessContext(sampleRate: 100, vectorSize: 8);
+        final context = const ProcessContext(sampleRate: 100, vectorSize: 8);
 
         // Block 1:
         // sample 0: clock high (1st pulse -> step 0)
@@ -140,7 +140,7 @@ void main() {
         hasReset: true,
       );
 
-      final context = ProcessContext(sampleRate: 100, vectorSize: 8);
+      final context = const ProcessContext(sampleRate: 100, vectorSize: 8);
 
       // Advance to step 1 (200.0) on clock pulses
       final clockBuf = Float32List.fromList([
@@ -181,7 +181,7 @@ void main() {
 
     test('handles empty steps gracefully without throwing', () {
       final processor = StepSequencerProcessor(steps: []);
-      final context = ProcessContext(sampleRate: 100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 100, vectorSize: 4);
 
       final clockBuf = Float32List.fromList([1.0, 0.0, 1.0, 0.0]);
       final resetBuf = Float32List(4);
@@ -214,7 +214,7 @@ void main() {
     test(
       'compiles and executes inside AudioPipeline with live pattern updates',
       () {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final clock = Clock(frequency: const .value(1000));
         final seq = StepSequencer.fromList(
           clock: clock.trigger,

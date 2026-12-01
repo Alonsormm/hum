@@ -32,7 +32,7 @@ void main() {
 
     test('100% dry passes direct signal with zero delay', () {
       const vectorSize = 8;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
 
       final dummyOsc = SineOscillator(frequency: const .value(440));
       final verb = Freeverb.mono(
@@ -65,7 +65,7 @@ void main() {
     test('generates dense reverberation tail and decays stably over time', () {
       const vectorSize = 64;
       const sampleRate = 44100;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -123,7 +123,7 @@ void main() {
     test('width parameter controls stereo decorrelation vs mono sum', () {
       const vectorSize = 64;
       const sampleRate = 44100;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -182,7 +182,7 @@ void main() {
     test('compiles inside AudioPipeline and updates live parameters', () {
       const sampleRate = 44100;
       const vectorSize = 64;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -225,7 +225,7 @@ void main() {
     test('interpolates mix and roomSize smoothly across parameter updates', () {
       const sampleRate = 44100;
       const vectorSize = 64;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );

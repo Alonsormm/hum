@@ -16,7 +16,7 @@ void main() {
         const sampleRate = 44100;
         const vectorSize = 128;
         const totalFrames = 1024;
-        final context = ProcessContext(
+        final context = const ProcessContext(
           sampleRate: sampleRate,
           vectorSize: vectorSize,
         );
@@ -112,7 +112,7 @@ void main() {
       () async {
         const sampleRate = 44100;
         const vectorSize = 128;
-        final context = ProcessContext(
+        final context = const ProcessContext(
           sampleRate: sampleRate,
           vectorSize: vectorSize,
         );

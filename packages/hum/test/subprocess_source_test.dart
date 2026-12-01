@@ -115,7 +115,7 @@ void main() {
 
         const sampleRate = 44100;
         const vectorSize = 64;
-        final context = ProcessContext(
+        final context = const ProcessContext(
           sampleRate: sampleRate,
           vectorSize: vectorSize,
         );
@@ -183,7 +183,7 @@ void main() {
 
         const sampleRate = 44100;
         const vectorSize = 64;
-        final context = ProcessContext(
+        final context = const ProcessContext(
           sampleRate: sampleRate,
           vectorSize: vectorSize,
         );
@@ -250,7 +250,7 @@ void main() {
         rawFile.writeAsBytesSync(payload.buffer.asUint8List());
 
         const vectorSize = 4;
-        final context = ProcessContext(
+        final context = const ProcessContext(
           sampleRate: 44100,
           vectorSize: vectorSize,
         );

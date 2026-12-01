@@ -161,7 +161,7 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
       // -18 dB is ~0.1259 amplitude (below -12 dB threshold)
       final inAmp = dbToGain(-18.0);
       final inBuffer = Float32List(vectorSize)..fillRange(0, vectorSize, inAmp);
@@ -186,7 +186,7 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
       // Input at 0 dB (amplitude 1.0)
       // Overshoot = 0 - (-20) = +20 dB
       // Reduction = -20 * (1 - 1/4) = -15 dB
@@ -214,7 +214,7 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
 
       // Amplitude 1.0 (0 dB) -> exceeds -6 dB threshold
       final inBuffer = Float32List(vectorSize)..fillRange(0, vectorSize, 1.0);
@@ -249,7 +249,7 @@ void main() {
       );
 
       const vectorSize = 4;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
       final inBuf = Float32List(vectorSize);
       final outBuf = Float32List(vectorSize);
 
@@ -305,7 +305,7 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
       // -18 dB input -> passes compressor with 0 dB reduction, then boosted by +6 dB
       final inAmp = dbToGain(-18.0);
       final inBuffer = Float32List(vectorSize)..fillRange(0, vectorSize, inAmp);
@@ -333,7 +333,7 @@ void main() {
       );
 
       const vectorSize = 400;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -367,7 +367,7 @@ void main() {
       );
 
       const vectorSize = 256;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -400,7 +400,7 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
       // Left channel is loud (1.0 = 0 dB), Right channel is quieter (0.2 = -14 dB)
       final leftIn = Float32List(vectorSize)..fillRange(0, vectorSize, 1.0);
       final rightIn = Float32List(vectorSize)..fillRange(0, vectorSize, 0.2);
@@ -437,7 +437,7 @@ void main() {
 
       final out = Out.mono(comp.outlet);
       const vectorSize = 16;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
       final pipeline = compilePipeline(root: out, context: context).pipeline!;
 
       // Execute pipeline
@@ -462,7 +462,7 @@ void main() {
         final out = Out.mono(comp.outlet);
 
         const vectorSize = 32;
-        final context = ProcessContext(
+        final context = const ProcessContext(
           sampleRate: 44100,
           vectorSize: vectorSize,
         );

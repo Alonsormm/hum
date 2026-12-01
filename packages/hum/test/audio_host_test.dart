@@ -9,7 +9,7 @@ import 'package:test/test.dart';
 void main() {
   group('AudioHost.sync', () {
     test('compiles graph, dispatches diff, and renders audio', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final host = SyncAudioHost(context: context);
 
       final osc = SineOscillator(frequency: const .value(440));
@@ -27,7 +27,7 @@ void main() {
     });
 
     test('returns diagnostics on invalid graph without updating snapshot', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final host = SyncAudioHost(context: context);
 
       final invalidSum = Sum(inputs: const []);
@@ -39,7 +39,7 @@ void main() {
     });
 
     test('update and updateById update processor in-place', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final host = SyncAudioHost(context: context);
 
       final osc = SineOscillator(frequency: const .value(440));
@@ -59,7 +59,7 @@ void main() {
     });
 
     test('renderBlocks renders requested count of blocks', () async {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final host = AudioHost.sync(context: context);
 
       final osc = SineOscillator(frequency: const .value(440));
@@ -73,7 +73,7 @@ void main() {
     });
 
     test('startPlayback and stopPlayback stream blocks with pacing', () async {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final host = AudioHost.sync(context: context);
 
       final osc = SineOscillator(frequency: const .value(440));
@@ -98,7 +98,7 @@ void main() {
     });
 
     test('startPlayback validates channel count and vector size', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final host = AudioHost.sync(context: context);
 
       final osc = SineOscillator(frequency: const .value(440));
@@ -129,7 +129,7 @@ void main() {
     });
 
     test('dispose automatically closes all sink nodes in graph', () async {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final host = SyncAudioHost(context: context);
 
       final osc = SineOscillator(frequency: const .value(440));
@@ -147,7 +147,7 @@ void main() {
     });
 
     test('replacing graph disposes removed sink processors', () async {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final host = SyncAudioHost(context: context);
 
       final osc = SineOscillator(frequency: const .value(440));
@@ -167,7 +167,7 @@ void main() {
     test(
       'startPlayback without AudioOutput runs real-time engine loop',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = AudioHost.sync(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
@@ -185,7 +185,7 @@ void main() {
     );
 
     test('exportWav bounces audio graph offline at max CPU speed', () async {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final host = AudioHost.sync(context: context);
 
       final osc = SineOscillator(frequency: const .value(440));
@@ -211,13 +211,13 @@ void main() {
     test(
       'stopPlayback does not hang when driver.close throws an exception',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = AudioHost.sync(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
         host.setGraph(root: osc.out);
 
-        final failingOutput = _ThrowingCloseOutput(
+        final failingOutput = const _ThrowingCloseOutput(
           numChannels: 1,
           vectorSize: 64,
         );
@@ -234,13 +234,13 @@ void main() {
     test(
       'startPlayback propagates driver.start error and resets isPlaying',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = AudioHost.sync(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
         host.setGraph(root: osc.out);
 
-        final failingOutput = _FailingDriverOutput(
+        final failingOutput = const _FailingDriverOutput(
           numChannels: 1,
           vectorSize: 64,
           failOnStart: true,
@@ -259,7 +259,7 @@ void main() {
     test(
       'mid-playback driver.write error emits on playbackErrors and stops playback',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = AudioHost.sync(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
@@ -268,7 +268,7 @@ void main() {
         final errors = <AudioPlaybackError>[];
         final sub = host.playbackErrors.listen(errors.add);
 
-        final failingOutput = _FailingDriverOutput(
+        final failingOutput = const _FailingDriverOutput(
           numChannels: 1,
           vectorSize: 64,
           failOnWrite: true,
@@ -292,7 +292,7 @@ void main() {
     test(
       'spawns isolate, applies graph, and renders audio across boundary',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = await IsolateAudioHost.spawn(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
@@ -329,7 +329,7 @@ void main() {
     test(
       'returns diagnostics on invalid graph without sending to worker',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = await IsolateAudioHost.spawn(context: context);
 
         final invalidSum = Sum(inputs: const []);
@@ -346,7 +346,7 @@ void main() {
     test(
       'startPlayback and stopPlayback stream blocks across isolate boundary',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = await IsolateAudioHost.spawn(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
@@ -372,7 +372,7 @@ void main() {
     );
 
     test('exportWav bounces audio graph across isolate boundary', () async {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final host = await IsolateAudioHost.spawn(context: context);
 
       final osc = SineOscillator(frequency: const .value(440));
@@ -394,7 +394,7 @@ void main() {
     test(
       'startPlayback runs sendable AudioOutput directly on worker isolate',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = await IsolateAudioHost.spawn(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
@@ -423,7 +423,7 @@ void main() {
     test(
       'custom AudioOutput and PlaybackPacer run directly on worker isolate',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = await IsolateAudioHost.spawn(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
@@ -460,13 +460,13 @@ void main() {
     test(
       'stopPlayback does not hang when worker driver.close throws an exception',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = await IsolateAudioHost.spawn(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
         host.setGraph(root: osc.out);
 
-        final failingOutput = _ThrowingCloseOutput(
+        final failingOutput = const _ThrowingCloseOutput(
           numChannels: 1,
           vectorSize: 64,
         );
@@ -483,7 +483,7 @@ void main() {
     test(
       'dispose does not double-close active worker driver after unawaited stopPlayback',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = await IsolateAudioHost.spawn(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
@@ -520,7 +520,7 @@ void main() {
     test(
       'start -> stop -> start race during slow driver.start ignores stale session',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = await IsolateAudioHost.spawn(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
@@ -566,13 +566,13 @@ void main() {
     test(
       'startPlayback propagates worker driver.start error and resets isPlaying',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = await IsolateAudioHost.spawn(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
         host.setGraph(root: osc.out);
 
-        final failingOutput = _FailingDriverOutput(
+        final failingOutput = const _FailingDriverOutput(
           numChannels: 1,
           vectorSize: 64,
           failOnStart: true,
@@ -598,7 +598,7 @@ void main() {
     test(
       'mid-playback worker driver.write error emits on playbackErrors and stops playback',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = await IsolateAudioHost.spawn(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
@@ -607,7 +607,7 @@ void main() {
         final errors = <AudioPlaybackError>[];
         final sub = host.playbackErrors.listen(errors.add);
 
-        final failingOutput = _FailingDriverOutput(
+        final failingOutput = const _FailingDriverOutput(
           numChannels: 1,
           vectorSize: 64,
           failOnWrite: true,
@@ -629,7 +629,7 @@ void main() {
     test(
       'mid-playback unsendable worker error falls back cleanly without crashing isolate',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = await IsolateAudioHost.spawn(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
@@ -638,7 +638,7 @@ void main() {
         final errors = <AudioPlaybackError>[];
         final sub = host.playbackErrors.listen(errors.add);
 
-        final failingOutput = _FailingDriverOutput(
+        final failingOutput = const _FailingDriverOutput(
           numChannels: 1,
           vectorSize: 64,
           failWithUnsendable: true,
@@ -663,7 +663,7 @@ void main() {
     test(
       'SyncAudioHost safetyGuard sanitizes non-finite and clamps outputs by default, and can be opted out',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 8);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 8);
         final host = AudioHost.sync(context: context);
         final source = _PatternNode(const [
           0.5,
@@ -713,7 +713,7 @@ void main() {
     test(
       'IsolateAudioHost safetyGuard sanitizes non-finite and clamps outputs by default, and can be opted out',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 8);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 8);
         final host = await IsolateAudioHost.spawn(context: context);
         final source = _PatternNode(const [
           0.5,

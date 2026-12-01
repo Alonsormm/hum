@@ -22,7 +22,7 @@ void main() {
     });
 
     test('rectifies bipolar samples to absolute values in processor', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = AbsProcessor(numChannels: 1);
 
       final inBuf = Float32List.fromList([-1.0, -0.25, 0.0, 0.75]);
@@ -45,7 +45,7 @@ void main() {
     });
 
     test('compiles and executes inside AudioPipeline converting bipolar to unipolar', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 128);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 128);
       final osc = SineOscillator(frequency: const .value(100));
       final rectified = osc.outlet.abs;
       final pipeline = compilePipeline(
@@ -62,7 +62,7 @@ void main() {
     });
 
     test('renders multi-channel stereo in AudioPipeline', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final oscL = SawtoothOscillator(frequency: const .value(110));
       final oscR = SawtoothOscillator(frequency: const .value(220));
 

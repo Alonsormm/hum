@@ -35,7 +35,7 @@ void main() {
     });
 
     test('InProcessor outputs silence when unbound or out of range', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final proc = In(channels: [0, 5]).createProcessor();
       final out0 = Float32List.fromList([1.0, 1.0, 1.0, 1.0]);
       final out1 = Float32List.fromList([1.0, 1.0, 1.0, 1.0]);
@@ -85,7 +85,7 @@ void main() {
     test(
       'SyncAudioHost duplex streams MemoryAudioInput through DSP to output',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = AudioHost.sync(context: context);
 
         // Select channel 1 (right) from a 2-channel input and double it
@@ -119,7 +119,7 @@ void main() {
     );
 
     test('SyncAudioHost validates input vectorSize', () async {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final host = AudioHost.sync(context: context);
       host.setGraph(root: In.mono().out);
 
@@ -135,7 +135,7 @@ void main() {
     test(
       'SyncAudioHost supports input-only playback with WavSink and no Out',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = AudioHost.sync(context: context) as SyncAudioHost;
 
         final src = Float32List(64)..fillRange(0, 64, 0.4);
@@ -162,7 +162,7 @@ void main() {
     test(
       'IsolateAudioHost streams MemoryAudioInput through worker isolate to output',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = await IsolateAudioHost.spawn(context: context);
 
         final src = Float32List(64)..fillRange(0, 64, 0.3);
@@ -196,7 +196,7 @@ void main() {
     test(
       'IsolateAudioHost rejects non-sendable AudioInput with ArgumentError',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final host = await IsolateAudioHost.spawn(context: context);
         host.setGraph(root: In.mono().out);
 
@@ -211,7 +211,7 @@ void main() {
     );
 
     test('SyncAudioHost uses input pacer when no output is provided', () async {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final host = AudioHost.sync(context: context);
       host.setGraph(root: In.mono().out);
 

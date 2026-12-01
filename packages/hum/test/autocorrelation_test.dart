@@ -18,7 +18,7 @@ void main() {
     test('detects 440 Hz sine wave (lag ~100 samples)', () {
       const sampleRate = 44100;
       const vectorSize = 128;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -50,7 +50,7 @@ void main() {
     test('detects guitar Low E (~82.4 Hz, lag ~535 samples)', () {
       const sampleRate = 44100;
       const vectorSize = 128;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -82,7 +82,7 @@ void main() {
     test('passes input audio through to output buffer', () {
       const sampleRate = 44100;
       const vectorSize = 64;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );

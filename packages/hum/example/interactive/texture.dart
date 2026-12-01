@@ -319,7 +319,7 @@ void main(List<String> args) async {
   }
   final player = output.executable == 'play' ? 'sox' : output.executable;
 
-  final context = ProcessContext(sampleRate: sr, vectorSize: vs);
+  final context = const ProcessContext(sampleRate: sr, vectorSize: vs);
   final host = await IsolateAudioHost.spawn(
     context: context,
     telemetryInterval: const Duration(milliseconds: 33),

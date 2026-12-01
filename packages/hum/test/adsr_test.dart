@@ -44,7 +44,7 @@ void main() {
       final processor = adsr.createProcessor();
 
       const vectorSize = 32;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
 
       final inputs = [Float32List(vectorSize)]; // All zeroes
       final outputs = [Float32List(vectorSize)];
@@ -60,7 +60,7 @@ void main() {
     test('cycles through Attack -> Decay -> Sustain -> Release in linear mode', () {
       const sampleRate = 1000;
       const vectorSize = 100;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -104,7 +104,7 @@ void main() {
     test('cycles through Attack -> Decay -> Sustain -> Release in exponential mode', () {
       const sampleRate = 1000;
       const vectorSize = 100;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -145,7 +145,7 @@ void main() {
     test('smoothly retriggers from current level without pops or clicks', () {
       const sampleRate = 1000;
       const vectorSize = 52;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -204,7 +204,7 @@ void main() {
         release: const .value(0.02),
       );
 
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final pipeline = compilePipeline(root: adsr, context: context).pipeline!;
       pipeline.process();
       expect(pipeline.outputs.length, equals(1));
@@ -218,7 +218,7 @@ void main() {
     test('supports signal-modulated attack, decay, sustain, and release', () {
       const sampleRate = 1000;
       const vectorSize = 120;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -284,7 +284,7 @@ void main() {
         curve: EnvelopeCurve.linear,
       );
 
-      final context = ProcessContext(sampleRate: 1000, vectorSize: 32);
+      final context = const ProcessContext(sampleRate: 1000, vectorSize: 32);
       final pipeline = compilePipeline(root: adsr, context: context).pipeline!;
       pipeline.process();
 
@@ -295,7 +295,7 @@ void main() {
     test('linear release takes full release time when sustain < 1.0', () {
       const sampleRate = 1000;
       const vectorSize = 80;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -347,7 +347,7 @@ void main() {
       final gate1 = Float32List(12)..fillRange(0, 12, 1.0);
       final out1 = [Float32List(12)];
       processor.process(
-        ProcessContext(sampleRate: sampleRate, vectorSize: 12),
+        const ProcessContext(sampleRate: sampleRate, vectorSize: 12),
         [gate1],
         out1,
       );
@@ -370,7 +370,7 @@ void main() {
       final gate2 = Float32List(80)..fillRange(0, 80, 1.0);
       final out2 = [Float32List(80)];
       processor.process(
-        ProcessContext(sampleRate: sampleRate, vectorSize: 80),
+        const ProcessContext(sampleRate: sampleRate, vectorSize: 80),
         [gate2],
         out2,
       );
@@ -401,7 +401,7 @@ void main() {
       final gate1 = Float32List(24)..fillRange(0, 24, 1.0);
       final out1 = [Float32List(24)];
       processor.process(
-        ProcessContext(sampleRate: sampleRate, vectorSize: 24),
+        const ProcessContext(sampleRate: sampleRate, vectorSize: 24),
         [gate1],
         out1,
       );
@@ -421,7 +421,7 @@ void main() {
       final gate2 = Float32List(40)..fillRange(0, 40, 1.0);
       final out2 = [Float32List(40)];
       processor.process(
-        ProcessContext(sampleRate: sampleRate, vectorSize: 40),
+        const ProcessContext(sampleRate: sampleRate, vectorSize: 40),
         [gate2],
         out2,
       );
@@ -454,7 +454,7 @@ void main() {
       }
       final outputs = [Float32List(vectorSize)];
       processor.process(
-        ProcessContext(sampleRate: sampleRate, vectorSize: vectorSize),
+        const ProcessContext(sampleRate: sampleRate, vectorSize: vectorSize),
         [gate],
         outputs,
       );

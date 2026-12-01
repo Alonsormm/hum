@@ -38,7 +38,7 @@ void main() {
 
   group('TriangleOscillator node', () {
     test('has expected inlets, outlets, and params', () {
-      final osc = TriangleOscillator(frequency: .value(220));
+      final osc = TriangleOscillator(frequency: const .value(220));
 
       expect(osc.inlets.length, equals(1));
       expect(osc.inlets.first.source, isNull);
@@ -53,15 +53,15 @@ void main() {
     });
 
     test('supports mapRange extension from OscillatorNode', () {
-      final osc = TriangleOscillator(frequency: .value(440));
+      final osc = TriangleOscillator(frequency: const .value(440));
       final mapped = osc.mapRange(0.0, 1.0);
 
       expect(mapped.inlets.first.source, equals(osc.outlet));
     });
 
     test('processes constant frequency in compiled pipeline', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
-      final osc = TriangleOscillator(frequency: .value(440));
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final osc = TriangleOscillator(frequency: const .value(440));
       final pipeline = compilePipeline(root: osc, context: context).pipeline!;
       pipeline.process();
       final output = pipeline.outputs[0];
@@ -71,8 +71,8 @@ void main() {
     });
 
     test('processes signal frequency modulation inlet', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
-      final lfo = SineOscillator(frequency: .value(2)).mapRange(200.0, 400.0);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final lfo = SineOscillator(frequency: const .value(2)).mapRange(200.0, 400.0);
       final osc = TriangleOscillator(frequency: .signal(lfo.outlet));
       final pipeline = compilePipeline(root: osc, context: context).pipeline!;
       pipeline.process();
@@ -96,7 +96,7 @@ void main() {
     });
 
     test('produces expected raw and antialiased samples across cycles', () {
-      final context = ProcessContext(sampleRate: 16, vectorSize: 16);
+      final context = const ProcessContext(sampleRate: 16, vectorSize: 16);
       final rawOut = Float32List(16);
       final polyOut = Float32List(16);
 

@@ -45,7 +45,7 @@ void main() {
     });
 
     test('toPipeline converts snapshot to functional AudioPipeline', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final osc = SineOscillator(frequency: const .value(440));
       final result = compileGraph(root: osc);
       final snapshot = result.snapshot!;

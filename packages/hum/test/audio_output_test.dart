@@ -79,12 +79,12 @@ void main() {
     test('Out.stereo routes graph outputs to AudioOutput at engine level', () {
       final memoryOutput = MemoryAudioOutput(numChannels: 2, vectorSize: 4);
       final driver = memoryOutput.createDriver();
-      final osc1 = SineOscillator(frequency: .value(440));
-      final osc2 = SineOscillator(frequency: .value(880));
+      final osc1 = SineOscillator(frequency: const .value(440));
+      final osc2 = SineOscillator(frequency: const .value(880));
 
       final out = Out.stereo(left: osc1.outlet, right: osc2.outlet);
 
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final pipeline = compilePipeline(root: out, context: context).pipeline!;
 
       // Verify Kahn sort identified Out's 2 inlets as the final graph outputs
@@ -98,10 +98,10 @@ void main() {
     });
 
     test('Out.mono and .out extension act as single-channel DAG terminal', () {
-      final osc = SineOscillator(frequency: .value(440));
+      final osc = SineOscillator(frequency: const .value(440));
       final out = Out.mono(osc.outlet);
 
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final pipeline = compilePipeline(root: out, context: context).pipeline!;
 
       expect(pipeline.outputs.length, equals(1));
@@ -231,7 +231,7 @@ void main() {
       final osc = SineOscillator(frequency: const .value(440));
       final sink = SubprocessSink.ffplay(channels: [osc.outlet]);
 
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final pipeline = compilePipeline(root: sink, context: context).pipeline!;
 
       expect(pipeline.outputs.length, equals(1));
@@ -283,7 +283,7 @@ void main() {
     test(
       'SubprocessSinkProcessor.close does not hang when called while Process.start is in flight',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
         final proc = SubprocessSinkProcessor(
           executable: 'cat',
           arguments: const [],
@@ -306,7 +306,7 @@ void main() {
     test(
       'SubprocessSinkProcessor marks itself closed on Process.start failure to prevent retry storm',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
         final proc = SubprocessSinkProcessor(
           executable: '__nonexistent_hum_executable__',
           arguments: const [],
@@ -350,7 +350,7 @@ void main() {
         final combined = CombinedAudioOutputDriver(
           drivers: [okDriver, failingDriver],
         );
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
 
         await expectLater(
           () => combined.start(context),
@@ -376,7 +376,7 @@ void main() {
           vectorSize: 4,
         );
         final AudioOutputDriver driver = output.createDriver();
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
 
         await driver.start(context);
         driver.write([Float32List(4)]);
@@ -391,7 +391,7 @@ void main() {
     test(
       'SubprocessSinkProcessor drains child stderr so noisy subprocesses do not deadlock',
       () async {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
         final proc = SubprocessSinkProcessor(
           executable: 'sh',
           arguments: const [
@@ -420,7 +420,7 @@ void main() {
           vectorSize: 4,
         );
         final AudioOutputDriver driver = output.createDriver();
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
 
         await expectLater(
           () async => await driver.start(context),
@@ -445,7 +445,7 @@ void main() {
                 vectorSize: 1024,
               );
               final AudioOutputDriver driver = output.createDriver();
-              final context = ProcessContext(
+              final context = const ProcessContext(
                 sampleRate: 44100,
                 vectorSize: 1024,
               );

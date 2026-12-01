@@ -46,7 +46,7 @@ void main() {
       final processor = decay.createProcessor();
 
       const vectorSize = 32;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
 
       final inputs = [Float32List(vectorSize)];
       final outputs = [Float32List(vectorSize)];
@@ -62,7 +62,7 @@ void main() {
     test('instant attack outputs 1.0 immediately on trigger and decays exponentially', () {
       const sampleRate = 1000;
       const vectorSize = 100;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -104,7 +104,7 @@ void main() {
     test('linear decay ramps down at a constant rate', () {
       const sampleRate = 1000;
       const vectorSize = 100;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -139,7 +139,7 @@ void main() {
     test('attack > 0 ramps up smoothly before decaying', () {
       const sampleRate = 1000;
       const vectorSize = 100;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -178,7 +178,7 @@ void main() {
       () {
         const sampleRate = 1000;
         const vectorSize = 100;
-        final context = ProcessContext(
+        final context = const ProcessContext(
           sampleRate: sampleRate,
           vectorSize: vectorSize,
         );
@@ -216,7 +216,7 @@ void main() {
     test('retriggers cleanly mid-flight', () {
       const sampleRate = 1000;
       const vectorSize = 100;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -252,7 +252,7 @@ void main() {
         final clock = Clock.bpm(120);
         final decay = Decay(trigger: clock.trigger, decay: const .value(0.1));
 
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final pipeline = compilePipeline(
           root: decay,
           context: context,
@@ -289,7 +289,7 @@ void main() {
     test('supports signal-modulated decay and attack times', () {
       const sampleRate = 1000;
       const vectorSize = 120;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -345,7 +345,7 @@ void main() {
         curve: EnvelopeCurve.linear,
       );
 
-      final context = ProcessContext(sampleRate: 1000, vectorSize: 32);
+      final context = const ProcessContext(sampleRate: 1000, vectorSize: 32);
       final pipeline = compilePipeline(root: decay, context: context).pipeline!;
       pipeline.process();
 
@@ -370,7 +370,7 @@ void main() {
       trigger1[0] = 1.0;
       final out1 = [Float32List(12)];
       processor.process(
-        ProcessContext(sampleRate: sampleRate, vectorSize: 12),
+        const ProcessContext(sampleRate: sampleRate, vectorSize: 12),
         [trigger1],
         out1,
       );
@@ -386,7 +386,7 @@ void main() {
       final trigger2 = Float32List(100);
       final out2 = [Float32List(100)];
       processor.process(
-        ProcessContext(sampleRate: sampleRate, vectorSize: 100),
+        const ProcessContext(sampleRate: sampleRate, vectorSize: 100),
         [trigger2],
         out2,
       );
@@ -418,7 +418,7 @@ void main() {
 
       final outputs = [Float32List(vectorSize)];
       processor.process(
-        ProcessContext(sampleRate: sampleRate, vectorSize: vectorSize),
+        const ProcessContext(sampleRate: sampleRate, vectorSize: vectorSize),
         [triggerBuf],
         outputs,
       );

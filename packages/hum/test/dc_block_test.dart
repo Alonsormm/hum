@@ -28,7 +28,7 @@ void main() {
     });
 
     test('decays pure constant DC offset to zero', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 512);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 512);
       final processor = DCBlockProcessor(numChannels: 1, cutoffHz: 10.0);
 
       final inBuf = Float32List(512)..fillRange(0, 512, 1.0); // Constant 1.0 DC
@@ -44,7 +44,7 @@ void main() {
     });
 
     test('preserves audible AC frequencies without attenuation', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final processor = DCBlockProcessor(numChannels: 1, cutoffHz: 5.0);
 
       final inBuf = Float32List(64);
@@ -70,7 +70,7 @@ void main() {
     });
 
     test('handles independent multi-channel state without crosstalk', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 256);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 256);
       final processor = DCBlockProcessor(numChannels: 2, cutoffHz: 20.0);
 
       final inL = Float32List(256)..fillRange(0, 256, 1.0); // +1.0 DC on Left
@@ -100,7 +100,7 @@ void main() {
     });
 
     test('compiles and executes inside AudioPipeline with live updates', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final saw = SawtoothOscillator(frequency: const .value(100));
       final dcBlock = DCBlock.mono(saw.outlet);
       final pipeline = compilePipeline(
@@ -118,7 +118,7 @@ void main() {
     });
 
     test('Saturator with dcBlock=true strips asymmetric tube DC drift', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 512);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 512);
 
       // Heavy asymmetric saturation
       final satWithDc = SaturatorProcessor(

@@ -138,7 +138,7 @@ void main() {
     test('impulse excitation produces ringing exponential decay tail', () {
       const sampleRate = 44100;
       const vectorSize = 256;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -185,7 +185,7 @@ void main() {
       () {
         const sampleRate = 44100;
         const vectorSize = 256;
-        final context = ProcessContext(
+        final context = const ProcessContext(
           sampleRate: sampleRate,
           vectorSize: vectorSize,
         );
@@ -230,7 +230,7 @@ void main() {
     test('attenuates frequencies far away from resonant modes', () {
       const sampleRate = 44100;
       const vectorSize = 256;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -266,7 +266,7 @@ void main() {
     test('spread parameter controls stereo decorrelation vs mono center', () {
       const sampleRate = 44100;
       const vectorSize = 64;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -315,7 +315,7 @@ void main() {
     test('frequencyMultiplier transposes resonant modes', () {
       const sampleRate = 44100;
       const vectorSize = 256;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -357,7 +357,7 @@ void main() {
 
   group('ResonatorBank in AudioPipeline', () {
     test('compiles and executes inside AudioPipeline with live updates', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final noise = NoiseGenerator(type: .pink);
       final bank = ResonatorBank.harmonics(
         noise.outlet,
@@ -389,7 +389,7 @@ void main() {
     });
 
     test('modulates frequencyMultiplier dynamically via audio-rate signal', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final noise = NoiseGenerator(type: .pink);
       final lfo = SineOscillator(frequency: const .value(5)).mapRange(0.8, 1.2);
 

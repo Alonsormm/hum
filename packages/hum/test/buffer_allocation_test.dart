@@ -305,9 +305,9 @@ void main() {
     });
 
     test('works on a real compiled graph', () {
-      final sine = SineOscillator(frequency: .value(440));
-      final mult = Mult.mono(value: .value(0.5), input: sine.outlet);
-      final pan = StereoPan(input: mult.outlets[0], pan: .value(0.0));
+      final sine = SineOscillator(frequency: const .value(440));
+      final mult = Mult.mono(value: const .value(0.5), input: sine.outlet);
+      final pan = StereoPan(input: mult.outlets[0], pan: const .value(0.0));
       final dac = Dac(channels: [pan.left, pan.right]);
 
       final sorted = topologicalSort(discoverNodes([dac]));

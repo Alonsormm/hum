@@ -7,9 +7,9 @@ void main() {
   const sr = 44100;
   const vs = 64;
   const numBlocks = sr ~/ vs; // 1 second
-  final context = ProcessContext(sampleRate: sr, vectorSize: vs);
-  final sine = SineOscillator(frequency: .value(440));
-  final mult = Mult.mono(value: .value(0.5), input: sine.outlet);
+  final context = const ProcessContext(sampleRate: sr, vectorSize: vs);
+  final sine = SineOscillator(frequency: const .value(440));
+  final mult = Mult.mono(value: const .value(0.5), input: sine.outlet);
   final sineProcessor = sine.createProcessor();
   final multProcessor = mult.createProcessor();
 

@@ -36,7 +36,7 @@ void main() {
     });
 
     test('processor clamps two-sided bounds accurately', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 8);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 8);
       final processor = ClampProcessor(
         numChannels: 1,
         min: -0.5,
@@ -74,7 +74,7 @@ void main() {
     test(
       'processor supports floor-only bounding (diode/half-wave rectifier)',
       () {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
         final processor = ClampProcessor(
           numChannels: 1,
           min: 0.0,
@@ -98,7 +98,7 @@ void main() {
     );
 
     test('processor supports ceiling-only peak limiting', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 4);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 4);
       final processor = ClampProcessor(
         numChannels: 1,
         min: null,
@@ -146,7 +146,7 @@ void main() {
     });
 
     test('compiles and executes inside AudioPipeline with live updates', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final saw = SawtoothOscillator(frequency: const .value(100));
       final clamp = Clamp.bipolar(saw.outlet, threshold: 0.5);
       final pipeline = compilePipeline(root: clamp, context: context).pipeline!;
@@ -164,7 +164,7 @@ void main() {
     });
 
     test('handles dynamic audio-rate threshold modulation', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final saw = SawtoothOscillator(frequency: const .value(100));
       final mod = SineOscillator(frequency: const .value(10))
           .mapRange(0.1, 0.8);

@@ -7,7 +7,7 @@ void main(List<String> args) async {
     // Skip cargo compilation on Web builds (which use Web Audio decodeAudioData).
     if (!input.config.buildCodeAssets) return;
 
-    await RustBuilder(
+    await const RustBuilder(
       assetName: 'src/codec_bindings.dart',
     ).run(input: input, output: output);
   });

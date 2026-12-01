@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 void main() {
   group('AudioEngine', () {
     test('initial diff instantiates processors, wires buffers, and processes block', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final engine = AudioEngine(context: context);
 
       final osc = SineOscillator(frequency: const .value(440));
@@ -32,7 +32,7 @@ void main() {
     });
 
     test('in-place parameter update via applyDiff preserves processor and phase continuity', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final engine = AudioEngine(context: context);
 
       final osc1 = SineOscillator(frequency: const .value(440));
@@ -74,7 +74,7 @@ void main() {
     });
 
     test('fast-path updateParam updates processor directly without diff', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final engine = AudioEngine(context: context);
 
       final osc = SineOscillator(frequency: const .value(440));
@@ -94,7 +94,7 @@ void main() {
     test(
       'structural addition keeps existing processors alive and adds new step',
       () {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final engine = AudioEngine(context: context);
 
         final osc1 = SineOscillator(frequency: const .value(440));
@@ -141,7 +141,7 @@ void main() {
     test(
       'structural removal disposes removed processor and updates schedule',
       () {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final engine = AudioEngine(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
@@ -172,7 +172,7 @@ void main() {
     test(
       'incompatible node recreation disposes old and boots new processor',
       () {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
         final engine = AudioEngine(context: context);
 
         final osc = SineOscillator(frequency: const .value(440));
@@ -217,7 +217,7 @@ void main() {
     );
 
     test('renders multi-channel stereo audio', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final engine = AudioEngine(context: context);
 
       final osc = SineOscillator(frequency: const .value(440));

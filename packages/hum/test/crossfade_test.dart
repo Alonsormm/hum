@@ -42,7 +42,7 @@ void main() {
 
     test('blends correctly in linear mode at position -1.0, 0.0, and +1.0', () {
       const vectorSize = 8;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
       final inA = Float32List.fromList([10, 10, 10, 10, 10, 10, 10, 10]);
       final inB = Float32List.fromList([20, 20, 20, 20, 20, 20, 20, 20]);
       final out = Float32List(vectorSize);
@@ -83,7 +83,7 @@ void main() {
 
     test('blends correctly in equal-power mode at centre (position = 0.0)', () {
       const vectorSize = 4;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
       final inA = Float32List.fromList([1, 1, 1, 1]);
       final inB = Float32List.fromList([1, 1, 1, 1]);
       final out = Float32List(vectorSize);
@@ -105,7 +105,7 @@ void main() {
 
     test('supports audio-rate signal modulation of position', () {
       const vectorSize = 4;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
       final inA = Float32List.fromList([10, 10, 10, 10]);
       final inB = Float32List.fromList([20, 20, 20, 20]);
       final posSig = Float32List.fromList([-1.0, -0.5, 0.5, 1.0]);
@@ -126,7 +126,7 @@ void main() {
 
     test('processes stereo channels simultaneously', () {
       const vectorSize = 4;
-      final context = ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
       final inALeft = Float32List.fromList([1, 1, 1, 1]);
       final inARight = Float32List.fromList([2, 2, 2, 2]);
       final inBLeft = Float32List.fromList([10, 10, 10, 10]);
@@ -152,7 +152,7 @@ void main() {
     });
 
     test('compiles inside pipeline and updates live parameter', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final oscA = SineOscillator(frequency: const .value(100));
       final oscB = SineOscillator(frequency: const .value(200));
 
@@ -188,7 +188,7 @@ void main() {
     test('interpolates position smoothly on update when interpTime > 0', () {
       const sampleRate = 1000;
       const vectorSize = 32;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -232,7 +232,7 @@ void main() {
     test('snaps position immediately when interpTime is 0.0', () {
       const sampleRate = 1000;
       const vectorSize = 32;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );

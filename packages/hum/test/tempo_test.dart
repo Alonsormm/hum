@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 void main() {
   group('Tempo and Musical Time', () {
     test('calculates basic note durations at 120 BPM', () {
-      final tempo = Tempo(120.0);
+      final tempo = const Tempo(120.0);
 
       // At 120 BPM:
       // 1 beat (quarter) = 60 / 120 = 0.5 seconds
@@ -22,21 +22,21 @@ void main() {
 
     test('supports different time signatures', () {
       // 3/4 time at 120 BPM: 3 quarter notes = 1.5 seconds
-      final tempo34 = Tempo(120.0, (3, 4));
+      final tempo34 = const Tempo(120.0, (3, 4));
       expect(tempo34.beat, equals(0.5));
       expect(tempo34.bar, equals(1.5));
 
       // 6/8 time at 120 BPM: 6 eighth notes = 6 * 0.25 = 1.5 seconds
-      final tempo68 = Tempo(120.0, (6, 8));
+      final tempo68 = const Tempo(120.0, (6, 8));
       expect(tempo68.bar, equals(1.5));
 
       // 7/8 time at 120 BPM: 7 eighth notes = 1.75 seconds
-      final tempo78 = Tempo(120.0, (7, 8));
+      final tempo78 = const Tempo(120.0, (7, 8));
       expect(tempo78.bar, equals(1.75));
     });
 
     test('calculates dotted and triplet durations', () {
-      final tempo = Tempo(120.0);
+      final tempo = const Tempo(120.0);
 
       // Dotted eighth: 0.25 * 1.5 = 0.375s
       expect(tempo.dottedEighth, equals(0.375));
@@ -51,7 +51,7 @@ void main() {
     });
 
     test('calculates frequency for LFOs and Clocks', () {
-      final tempo = Tempo(120.0);
+      final tempo = const Tempo(120.0);
 
       // Quarter note is 0.5s => 2.0 Hz
       expect(tempo.frequencyOf(NoteValue.quarter), equals(2.0));
@@ -64,7 +64,7 @@ void main() {
     });
 
     test('calculates total samples and pipeline blocks', () {
-      final tempo = Tempo(140.0);
+      final tempo = const Tempo(140.0);
       const sr = 44100;
       const vs = 64;
 

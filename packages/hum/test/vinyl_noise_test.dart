@@ -92,7 +92,7 @@ void main() {
 
   group('VinylNoiseProcessor', () {
     test('produces non-silent stereo audio with default parameters', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 512);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 512);
       final processor = VinylNoiseProcessor(seed: 42);
 
       final outL = Float32List(512);
@@ -111,7 +111,7 @@ void main() {
     });
 
     test('reproducible with explicit seed', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 256);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 256);
       final p1 = VinylNoiseProcessor(seed: 98765);
       final p2 = VinylNoiseProcessor(seed: 98765);
 
@@ -128,7 +128,7 @@ void main() {
     });
 
     test('zero crackle, hiss, and warp produces silence', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 256);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 256);
       final processor = VinylNoiseProcessor(
         crackle: 0.0,
         hiss: 0.0,
@@ -147,7 +147,7 @@ void main() {
     });
 
     test('crackle only produces discrete transient clicks above zero baseline', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 1024);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 1024);
       final processor = VinylNoiseProcessor(
         crackle: 0.8,
         hiss: 0.0,
@@ -170,7 +170,7 @@ void main() {
     });
 
     test('supports audio-rate parameter modulation', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final processor = VinylNoiseProcessor(
         crackle: 0.0,
         hiss: null, // modulated via inlet
@@ -213,7 +213,7 @@ void main() {
       );
 
       final sum = Sum.pair(vinyl.left, vinyl.right);
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 128);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 128);
       final pipeline = compilePipeline(root: sum, context: context).pipeline!;
 
       pipeline.process();
@@ -226,7 +226,7 @@ void main() {
       final osc = SineOscillator(frequency: const .value(440.0));
       final wet = osc.outlet.addVinyl(crackle: const .value(0.1));
 
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 128);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 128);
       final pipeline = compilePipeline(
         root: wet.node,
         context: context,
@@ -248,7 +248,7 @@ void main() {
         );
 
         final sum = Sum.pair(wetL, wetR);
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 128);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 128);
         final pipeline = compilePipeline(root: sum, context: context).pipeline!;
 
         pipeline.process();

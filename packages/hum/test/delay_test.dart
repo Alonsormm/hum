@@ -37,7 +37,7 @@ void main() {
     test('delays impulse by exact integer number of samples (100% wet)', () {
       const sampleRate = 1000;
       const vectorSize = 16;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -74,7 +74,7 @@ void main() {
     test('performs linear interpolation across fractional delays', () {
       const sampleRate = 1000;
       const vectorSize = 16;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -101,7 +101,7 @@ void main() {
     test('feedback recirculates decaying echoes', () {
       const sampleRate = 1000;
       const vectorSize = 16;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -131,7 +131,7 @@ void main() {
     test('dry/wet mix controls balance between direct and delayed sound', () {
       const sampleRate = 1000;
       const vectorSize = 8;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -155,7 +155,7 @@ void main() {
     });
 
     test('compiles inside pipeline and responds to live parameter update', () {
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 64);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
       final osc = SineOscillator(frequency: const .value(440));
       final delay = Delay.mono(
         input: osc.outlet,
@@ -193,7 +193,7 @@ void main() {
     test('damps high frequencies across recirculating feedback echoes', () {
       const sampleRate = 1000;
       const vectorSize = 32;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -247,7 +247,7 @@ void main() {
     test('slews delay time smoothly on update when interpTime > 0', () {
       const sampleRate = 1000;
       const vectorSize = 32;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -297,7 +297,7 @@ void main() {
     test('snaps delay time immediately when interpTime is 0.0', () {
       const sampleRate = 1000;
       const vectorSize = 32;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );
@@ -334,7 +334,7 @@ void main() {
     test('interpolates feedback smoothly across parameter updates', () {
       const sampleRate = 1000;
       const vectorSize = 32;
-      final context = ProcessContext(
+      final context = const ProcessContext(
         sampleRate: sampleRate,
         vectorSize: vectorSize,
       );

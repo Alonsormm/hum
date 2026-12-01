@@ -94,7 +94,7 @@ void main() {
       );
 
       final sum = Sum.pair(swarm.left, swarm.right);
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 256);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 256);
       final pipeline = compilePipeline(root: sum, context: context).pipeline!;
 
       pipeline.process();
@@ -117,7 +117,7 @@ void main() {
         stereoSpread: 0.9,
       );
 
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 512);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 512);
       final pipelineL = compilePipeline(
         root: swarm.left.node,
         context: context,
@@ -146,7 +146,7 @@ void main() {
       );
 
       final sum = Sum.pair(swarm.left, swarm.right);
-      final context = ProcessContext(sampleRate: 44100, vectorSize: 128);
+      final context = const ProcessContext(sampleRate: 44100, vectorSize: 128);
       final pipeline = compilePipeline(root: sum, context: context).pipeline!;
 
       pipeline.process();
@@ -156,7 +156,7 @@ void main() {
     test(
       'in-place parameter update preserves processors and phase continuity',
       () {
-        final context = ProcessContext(sampleRate: 44100, vectorSize: 128);
+        final context = const ProcessContext(sampleRate: 44100, vectorSize: 128);
         final engine = AudioEngine(context: context);
 
         final swarm1 = Swarm.sawtooth(
