@@ -19,26 +19,18 @@ typedef ExpanderParams = ({
 /// Gain-reduction, detector-peak, and gate-state telemetry reading emitted by
 /// [Expander] and [NoiseGate].
 ///
-/// Each reading summarizes the maximum attenuation, peak detector level, and
-/// whether the detector opened during the window since the previous flush.
+/// Extends [DynamicsReading] with [isOpen] to indicate whether the detector
+/// opened during the window since the previous flush.
 class const ExpanderReading({
-  /// Maximum downward attenuation applied since the previous flush, in dB
-  /// (`>= 0.0`).
-  required final double gainReductionDb,
-
-  /// Maximum linear detector peak (linked channels or external sidechain)
-  /// observed since the previous flush.
-  required final double inputPeak,
+  required super.gainReductionDb,
+  required super.inputPeak,
 
   /// Whether the expander / gate was open at any point during this telemetry
   /// window.
   required final bool isOpen,
-}) {
-  /// Maximum detector peak converted to dBFS.
-  double get inputPeakDb => gainToDb(inputPeak);
-
+}) extends DynamicsReading {
   /// Whether any downward attenuation occurred during this telemetry window.
-  bool get isAttenuating => gainReductionDb > 0.0;
+  bool get isAttenuating => isActive;
 
   @override
   String toString() =>

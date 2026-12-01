@@ -14,30 +14,6 @@ typedef CompressorParams = ({
   bool hasSidechain,
 });
 
-/// Gain-reduction and detector-peak telemetry reading emitted by [Compressor].
-///
-/// Each reading summarizes the maximum gain reduction and peak detector level
-/// observed over the window since the previous telemetry flush.
-class const CompressorReading({
-  /// Maximum gain reduction applied since the previous flush, in dB (`>= 0.0`).
-  required final double gainReductionDb,
-
-  /// Maximum linear detector peak (linked channels or external sidechain)
-  /// observed since the previous flush.
-  required final double inputPeak,
-}) {
-  /// Maximum detector peak converted to dBFS.
-  double get inputPeakDb => gainToDb(inputPeak);
-
-  /// Whether any compression occurred during this telemetry window.
-  bool get isCompressing => gainReductionDb > 0.0;
-
-  @override
-  String toString() =>
-      'CompressorReading(gainReductionDb: ${gainReductionDb.toStringAsFixed(2)}, '
-      'inputPeak: ${inputPeak.toStringAsFixed(4)})';
-}
-
 /// A studio-grade digital feed-forward dynamic range compressor and brickwall limiter.
 ///
 /// Implements a 4-stage digital feed-forward architecture:
@@ -68,8 +44,7 @@ class Compressor({
   final ControlParam<double> release = const .value(0.100),
   final ControlParam<double> knee = const .value(6.0),
   final ControlParam<double> makeupGain = const .value(0.0),
-}) extends AudioNode<CompressorProcessor>
-    with TelemetryNode<CompressorReading> {
+}) extends AudioNode<CompressorProcessor> with TelemetryNode<DynamicsReading> {
   factory mono(
     Outlet input, {
     Outlet? sidechain,
@@ -215,8 +190,8 @@ class Compressor({
   );
 
   @override
-  CompressorReading decodeTelemetry(Float32List data) =>
-      CompressorReading(gainReductionDb: data[0], inputPeak: data[1]);
+  DynamicsReading decodeTelemetry(Float32List data) =>
+      DynamicsReading.decode(data);
 }
 
 /// Processor implementing linked multi-channel digital feed-forward dynamic range compression.

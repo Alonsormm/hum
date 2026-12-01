@@ -545,7 +545,7 @@ void main() {
         expect(host.setGraph(root: out), isEmpty);
 
         final channel = host.telemetryOf(comp)!;
-        final readings = <CompressorReading>[];
+        final readings = <DynamicsReading>[];
         final sub = channel.stream.listen(readings.add);
 
         await host.renderBlocks(40);
@@ -553,7 +553,7 @@ void main() {
 
         expect(readings, isNotEmpty);
         final last = readings.last;
-        expect(last.isCompressing, isTrue);
+        expect(last.isActive, isTrue);
         expect(last.gainReductionDb, closeTo(9.0, 0.2));
         expect(last.inputPeak, closeTo(1.0, 0.02));
         expect(last.inputPeakDb, closeTo(0.0, 0.2));
@@ -570,7 +570,7 @@ void main() {
         await host.renderBlocks(160);
         await Future<void>.delayed(Duration.zero);
 
-        expect(channel.latest!.isCompressing, isFalse);
+        expect(channel.latest!.isActive, isFalse);
         expect(channel.latest!.gainReductionDb, equals(0.0));
         expect(channel.latest!.inputPeak, closeTo(0.1, 0.01));
 

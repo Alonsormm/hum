@@ -35,6 +35,7 @@ export 'src/nodes/composite/hihat.dart';
 export 'src/nodes/composite/kick.dart';
 export 'src/nodes/composite/snare.dart';
 export 'src/nodes/dynamics/compressor.dart';
+export 'src/nodes/dynamics/dynamics_reading.dart';
 export 'src/nodes/dynamics/envelope_follower.dart';
 export 'src/nodes/dynamics/expander.dart';
 export 'src/nodes/dynamics/limiter.dart';

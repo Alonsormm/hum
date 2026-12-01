@@ -14,30 +14,6 @@ typedef LimiterParams = ({
   double? inputGain,
 });
 
-/// Gain-reduction and input-peak telemetry reading emitted by [Limiter].
-///
-/// Each reading summarizes the maximum gain reduction and peak input level
-/// observed over the window since the previous telemetry flush.
-class const LimiterReading({
-  /// Maximum gain reduction applied since the previous flush, in dB (`>= 0.0`).
-  required final double gainReductionDb,
-
-  /// Maximum linear input peak (post-[Limiter.inputGain]) observed since the
-  /// previous flush.
-  required final double inputPeak,
-}) {
-  /// Maximum input peak converted to dBFS.
-  double get inputPeakDb => gainToDb(inputPeak);
-
-  /// Whether any limiting occurred during this telemetry window.
-  bool get isLimiting => gainReductionDb > 0.0;
-
-  @override
-  String toString() =>
-      'LimiterReading(gainReductionDb: ${gainReductionDb.toStringAsFixed(2)}, '
-      'inputPeak: ${inputPeak.toStringAsFixed(4)})';
-}
-
 /// A stereo/multi-channel linked lookahead brickwall peak limiter.
 ///
 /// Guarantees that output samples never exceed [ceiling] (in dBFS) once the
@@ -56,7 +32,7 @@ class const LimiterReading({
 ///    gain ramps down smoothly *before* a transient exits the delay line.
 /// 4. **Safety Guard & Gain-Reduction Telemetry**: Clamps any residual dynamic
 ///    overshoot (e.g. from automated downward [ceiling] changes) and reports
-///    windowed [LimiterReading] snapshots via [TelemetryNode].
+///    windowed [DynamicsReading] snapshots via [TelemetryNode].
 ///
 /// Set [lookahead] to `0.0` for zero-latency instant brickwall limiting.
 class Limiter({
@@ -65,7 +41,7 @@ class Limiter({
   final ControlParam<double> release = const .value(0.050),
   final ControlParam<double> inputGain = const .value(0.0),
   final double lookahead = 0.005,
-}) extends AudioNode<LimiterProcessor> with TelemetryNode<LimiterReading> {
+}) extends AudioNode<LimiterProcessor> with TelemetryNode<DynamicsReading> {
   /// Creates a mono [Limiter].
   factory mono(
     Outlet input, {
@@ -171,8 +147,8 @@ class Limiter({
   );
 
   @override
-  LimiterReading decodeTelemetry(Float32List data) =>
-      LimiterReading(gainReductionDb: data[0], inputPeak: data[1]);
+  DynamicsReading decodeTelemetry(Float32List data) =>
+      DynamicsReading.decode(data);
 }
 
 /// Runtime processor implementing linked multi-channel lookahead brickwall limiting.
