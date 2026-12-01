@@ -16,6 +16,36 @@ typedef ExpanderParams = ({
   bool hasSidechain,
 });
 
+/// Gain-reduction, detector-peak, and gate-state telemetry reading emitted by
+/// [Expander] and [NoiseGate].
+///
+/// Each reading summarizes the maximum attenuation, peak detector level, and
+/// whether the detector opened during the window since the previous flush.
+class const ExpanderReading({
+  /// Maximum downward attenuation applied since the previous flush, in dB
+  /// (`>= 0.0`).
+  required final double gainReductionDb,
+
+  /// Maximum linear detector peak (linked channels or external sidechain)
+  /// observed since the previous flush.
+  required final double inputPeak,
+
+  /// Whether the expander / gate was open at any point during this telemetry
+  /// window.
+  required final bool isOpen,
+}) {
+  /// Maximum detector peak converted to dBFS.
+  double get inputPeakDb => gainToDb(inputPeak);
+
+  /// Whether any downward attenuation occurred during this telemetry window.
+  bool get isAttenuating => gainReductionDb > 0.0;
+
+  @override
+  String toString() =>
+      'ExpanderReading(gainReductionDb: ${gainReductionDb.toStringAsFixed(2)}, '
+      'inputPeak: ${inputPeak.toStringAsFixed(4)}, isOpen: $isOpen)';
+}
+
 /// A digital feed-forward downward expander for attenuating signals below a threshold.
 ///
 /// Implements a 4-stage feed-forward downward dynamics architecture:
@@ -44,7 +74,7 @@ class Expander({
   final ControlParam<double> release = const .value(0.100),
   final ControlParam<double> knee = const .value(6.0),
   final ControlParam<double> hysteresis = const .value(0.0),
-}) extends AudioNode<ExpanderProcessor> {
+}) extends AudioNode<ExpanderProcessor> with TelemetryNode<ExpanderReading> {
   factory mono(
     Outlet input, {
     Outlet? sidechain,
@@ -197,6 +227,13 @@ class Expander({
     hysteresis: hysteresis.valueOrNull,
     hasSidechain: sidechain != null,
   );
+
+  @override
+  ExpanderReading decodeTelemetry(Float32List data) => ExpanderReading(
+    gainReductionDb: data[0],
+    inputPeak: data[1],
+    isOpen: data[2] >= 0.5,
+  );
 }
 
 /// A feed-forward noise gate with hysteresis, hold time, and attenuation floor.
@@ -273,7 +310,7 @@ class ExpanderProcessor({
   var double? knee = 6.0,
   var double? hysteresis = 0.0,
   var bool hasSidechain = false,
-}) implements AudioProcessor {
+}) implements TelemetryProcessor {
   static const double _minFloorDb = -120.0;
 
   double _envelopeDb = 0.0;
@@ -285,6 +322,14 @@ class ExpanderProcessor({
   double _lastRelease = -1.0;
   double _cachedAlphaAttack = 0.0;
   double _cachedAlphaRelease = 0.0;
+
+  // Telemetry
+  @override
+  int get telemetryLength => 3;
+  double _telemetryMaxGrDb = 0.0;
+  double _telemetryMaxInputPeak = 0.0;
+  bool _telemetryWasOpen = false;
+  int _telemetrySampleCount = 0;
 
   /// Current smoothed gain envelope in decibels (always `<= 0.0`).
   double get envelopeDb => _envelopeDb;
@@ -414,6 +459,9 @@ class ExpanderProcessor({
     double envDb = _envelopeDb;
     bool open = _isOpen;
     int holdRemaining = _holdSamplesRemaining;
+    double maxGrDb = _telemetryMaxGrDb;
+    double maxInPeak = _telemetryMaxInputPeak;
+    bool wasOpen = _telemetryWasOpen;
 
     if (isStaticParams) {
       if (sampleRate != _lastSampleRate ||
@@ -451,6 +499,7 @@ class ExpanderProcessor({
             if (val > peak) peak = val;
           }
         }
+        if (peak > maxInPeak) maxInPeak = peak;
 
         final inputDb = gainToDb(peak);
 
@@ -476,6 +525,7 @@ class ExpanderProcessor({
               ? 0.0
               : _computeGainReductionDb(inputDb, t, r, k, effRange);
         }
+        if (open) wasOpen = true;
 
         // Inverted ballistics relative to compressor:
         // attack = opening (gain rising toward 0 dB), release = closing (gain falling).
@@ -488,6 +538,9 @@ class ExpanderProcessor({
         if (envDb.abs() < 1e-6) {
           envDb = 0.0;
         }
+
+        final double grDb = -envDb;
+        if (grDb > maxGrDb) maxGrDb = grDb;
 
         final double gain = (isFullMute && envDb <= _minFloorDb + 1e-4)
             ? 0.0
@@ -526,6 +579,7 @@ class ExpanderProcessor({
             if (val > peak) peak = val;
           }
         }
+        if (peak > maxInPeak) maxInPeak = peak;
 
         final inputDb = gainToDb(peak);
 
@@ -551,6 +605,7 @@ class ExpanderProcessor({
               ? 0.0
               : _computeGainReductionDb(inputDb, t, r, k, effRange);
         }
+        if (open) wasOpen = true;
 
         if (targetDb > envDb) {
           envDb = alphaAtt * envDb + (1.0 - alphaAtt) * targetDb;
@@ -561,6 +616,9 @@ class ExpanderProcessor({
         if (envDb.abs() < 1e-6) {
           envDb = 0.0;
         }
+
+        final double grDb = -envDb;
+        if (grDb > maxGrDb) maxGrDb = grDb;
 
         final double gain = (isFullMute && envDb <= _minFloorDb + 1e-4)
             ? 0.0
@@ -575,6 +633,25 @@ class ExpanderProcessor({
     _envelopeDb = envDb;
     _isOpen = open;
     _holdSamplesRemaining = holdRemaining;
+    _telemetryMaxGrDb = maxGrDb;
+    _telemetryMaxInputPeak = maxInPeak;
+    _telemetryWasOpen = wasOpen;
+    _telemetrySampleCount += length;
+  }
+
+  @override
+  bool writeTelemetry(Float32List out, int offset) {
+    if (_telemetrySampleCount == 0) return false;
+
+    out[offset] = _telemetryMaxGrDb;
+    out[offset + 1] = _telemetryMaxInputPeak;
+    out[offset + 2] = _telemetryWasOpen ? 1.0 : 0.0;
+
+    _telemetryMaxGrDb = 0.0;
+    _telemetryMaxInputPeak = 0.0;
+    _telemetryWasOpen = false;
+    _telemetrySampleCount = 0;
+    return true;
   }
 }
 

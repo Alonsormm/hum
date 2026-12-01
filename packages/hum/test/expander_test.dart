@@ -199,7 +199,10 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
       final inAmp = dbToGain(-12.0); // above -20 dB threshold
       final inBuffer = Float32List(vectorSize)..fillRange(0, vectorSize, inAmp);
       final outBuffer = Float32List(vectorSize);
@@ -227,7 +230,10 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
       // Input at -30 dB -> 10 dB below threshold
       // 2:1 downward expansion -> additional -10 dB attenuation -> output at -40 dB
       final inAmp = dbToGain(-30.0);
@@ -258,7 +264,10 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
       // Input at -40 dB (20 dB below threshold) -> unclamped would be -60 dB, clamped to -12 dB
       final inAmp = dbToGain(-40.0);
       final inBuffer = Float32List(vectorSize)..fillRange(0, vectorSize, inAmp);
@@ -339,7 +348,10 @@ void main() {
       );
 
       const vectorSize = 4;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
       final inBuf = Float32List(vectorSize);
       final outBuf = Float32List(vectorSize);
 
@@ -383,7 +395,10 @@ void main() {
       );
 
       const vectorSize = 4;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
       final outBuf = Float32List(vectorSize);
 
       // 1. Starts closed: -23 dB is below open threshold (-20 dB) -> stays closed
@@ -598,5 +613,101 @@ void main() {
         expect(proc.hysteresis, equals(2.0));
       },
     );
+  });
+
+  group('Expander & NoiseGate telemetry & SyncAudioHost integration', () {
+    test(
+      'NoiseGate reports closed attenuation and open unity via telemetry',
+      () async {
+        const context = ProcessContext(sampleRate: 48000, vectorSize: 64);
+        final host = SyncAudioHost(
+          context: context,
+          telemetryInterval: const Duration(milliseconds: 10),
+        );
+
+        final osc = SineOscillator(frequency: const .value(440.0));
+        final gain = Mult.mono(
+          input: osc.outlet,
+          value: const .value(0.05), // ~-26 dB < -12 dB threshold
+          interpTime: 0.0,
+        );
+        final gate = NoiseGate.mono(
+          gain.outlet,
+          threshold: const .value(-12.0),
+          hysteresis: const .value(2.0),
+          range: const .value(-40.0),
+          attack: const .value(0.0),
+          hold: const .value(0.050),
+          release: const .value(0.0),
+        );
+        final out = Out.mono(gate.outlet);
+
+        expect(host.setGraph(root: out), isEmpty);
+
+        final channel = host.telemetryOf(gate)!;
+        final readings = <ExpanderReading>[];
+        final sub = channel.stream.listen(readings.add);
+
+        await host.renderBlocks(40);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(readings, isNotEmpty);
+        final closedReading = readings.last;
+        expect(closedReading.isOpen, isFalse);
+        expect(closedReading.isAttenuating, isTrue);
+        expect(closedReading.gainReductionDb, closeTo(40.0, 0.2));
+        expect(closedReading.inputPeak, closeTo(0.05, 0.01));
+
+        // Drive signal above threshold -> gate opens and attenuation drops to 0 dB.
+        host.update(
+          gain,
+          Mult.mono(
+            input: osc.outlet,
+            value: const .value(0.8), // ~-1.9 dB > -12 dB
+            interpTime: 0.0,
+          ).params,
+        );
+        await host.renderBlocks(40);
+        await Future<void>.delayed(Duration.zero);
+
+        final openReading = channel.latest!;
+        expect(openReading.isOpen, isTrue);
+        expect(openReading.isAttenuating, isFalse);
+        expect(openReading.gainReductionDb, equals(0.0));
+        expect(openReading.inputPeak, closeTo(0.8, 0.02));
+
+        await sub.cancel();
+        await host.dispose();
+      },
+    );
+
+    test('Expander emits ExpanderReading telemetry and resets between flushes', () {
+      const context = ProcessContext(sampleRate: 48000, vectorSize: 64);
+      final proc = ExpanderProcessor(
+        numChannels: 1,
+        threshold: -20.0,
+        ratio: 2.0,
+        range: -60.0,
+        attack: 0.0,
+        hold: 0.0,
+        release: 0.0,
+        knee: 0.0,
+        hysteresis: 0.0,
+      );
+      final outTelemetry = Float32List(3);
+
+      expect(proc.writeTelemetry(outTelemetry, 0), isFalse);
+
+      // -30 dB input -> 10 dB below -20 dB threshold at 2:1 -> 10 dB reduction.
+      final inp = Float32List(64)..fillRange(0, 64, dbToGain(-30.0));
+      final out = Float32List(64);
+      proc.process(context, _expanderInputs(inp), [out]);
+
+      expect(proc.writeTelemetry(outTelemetry, 0), isTrue);
+      expect(outTelemetry[0], closeTo(10.0, 0.05));
+      expect(outTelemetry[1], closeTo(dbToGain(-30.0), 1e-6));
+      expect(outTelemetry[2], equals(0.0));
+      expect(proc.writeTelemetry(outTelemetry, 0), isFalse);
+    });
   });
 }
