@@ -439,7 +439,8 @@ class ResonatorBankProcessor({
       final pitchMult = defaultPitch.fastClamp(0.01, 100.0);
       final bright = defaultBrightness.fastClamp(0.0, 2.0);
       final curSpread = defaultSpread.fastClamp(0.0, 1.0);
-      final (dryGain, wetGain) = equalPowerMix(defaultMix);
+      final dryGain = equalPowerDry(defaultMix);
+      final wetGain = equalPowerWet(defaultMix);
 
       // Pre-compute per-mode SVF coefficients and stereo weights once for the block into pre-allocated arrays
       final a1Coeffs = _a1Coeffs;

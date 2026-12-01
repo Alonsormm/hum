@@ -73,7 +73,8 @@ class StereoPanProcessor implements AudioProcessor {
     final pan = this.pan;
 
     if (pan != null) {
-      final (leftGain, rightGain) = equalPowerGains(pan);
+      final leftGain = equalPowerGainLeft(pan);
+      final rightGain = equalPowerGainRight(pan);
 
       for (int i = 0; i < context.vectorSize; i++) {
         final sample = inBuf[i];
@@ -85,9 +86,9 @@ class StereoPanProcessor implements AudioProcessor {
 
       for (int i = 0; i < context.vectorSize; i++) {
         final sample = inBuf[i];
-        final (leftGain, rightGain) = equalPowerGains(panBuffer[i]);
-        outLeft[i] = sample * leftGain;
-        outRight[i] = sample * rightGain;
+        final p = panBuffer[i];
+        outLeft[i] = sample * equalPowerGainLeft(p);
+        outRight[i] = sample * equalPowerGainRight(p);
       }
     }
   }

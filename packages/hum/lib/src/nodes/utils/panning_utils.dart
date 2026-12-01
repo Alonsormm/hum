@@ -72,6 +72,14 @@ double equalPowerWet(double mix) {
 (double dry, double wet) equalPowerMix(double mix) =>
     (equalPowerDry(mix), equalPowerWet(mix));
 
+/// Returns the dry gain for a linear unipolar mix in `[0.0, 1.0]`.
+@pragma('vm:prefer-inline')
+double linearDry(double mix) => 1.0 - mix.fastClamp(0.0, 1.0);
+
+/// Returns the wet gain for a linear unipolar mix in `[0.0, 1.0]`.
+@pragma('vm:prefer-inline')
+double linearWet(double mix) => mix.fastClamp(0.0, 1.0);
+
 /// Returns linear gains for a unipolar dry/wet mix in `[0.0, 1.0]`.
 ///
 /// * At `0.0` (100% dry), returns `(1.0, 0.0)`.

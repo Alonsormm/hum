@@ -209,7 +209,8 @@ class BitcrusherProcessor implements AudioProcessor {
           ? math.max(1.0, downsampleBuffer[i])
           : currentDownsample;
       final double mixVal = hasSignalMix ? mixBuffer[i] : currentMix;
-      final (dryGain, wetGain) = linearMix(mixVal);
+      final double dryGain = linearDry(mixVal);
+      final double wetGain = linearWet(mixVal);
 
       if (!initialized || phase >= factor || factor <= 1.0) {
         initialized = true;

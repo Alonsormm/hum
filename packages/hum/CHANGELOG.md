@@ -2,6 +2,7 @@
 * Signal input for envelope parameters in `Adsr` and `Decay` now work as expected.
 * New nodes: `Phaser`, `Limiter`, `EnvelopeFollower`.
 * Added telemetry to nodes: `Compressor`, `Expander`, `NoiseGate`, `SamplePlayer`, `Clock`.
+* Fixed a few nodes doing a bit of heap allocation in the loop because of record types.
 
 ## 0.1.2
 

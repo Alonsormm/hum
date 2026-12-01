@@ -313,81 +313,156 @@ class SaturatorProcessor({
         biasBuf == null &&
         isStaticMix &&
         isMixSettled) {
-      final d = _driveSmoother.current;
-      final b = staticBias ?? 0.0;
-      final m = _mixSmoother.current;
-      final dcOffset = b == 0.0 ? 0.0 : _shapeSample(b, mode);
-      final (dryGain, wetGain) = linearMix(m);
-      final isFullWet = m >= 1.0;
-
-      for (int c = 0; c < numChannels; c++) {
-        final inBuf = inputs[Saturator.audioInletOffset + c];
-        final outBuf = outputs[c];
-
-        if (isFullWet) {
-          if (b == 0.0) {
-            // Pure symmetric 100% wet saturation
-            for (int i = 0; i < length; i++) {
-              outBuf[i] = _shapeSample(inBuf[i] * d, mode);
-            }
-          } else {
-            // Asymmetric 100% wet saturation with DC correction
-            for (int i = 0; i < length; i++) {
-              outBuf[i] = _shapeSample(inBuf[i] * d + b, mode) - dcOffset;
-            }
-          }
-        } else {
-          // Parallel dry/wet blend
-          for (int i = 0; i < length; i++) {
-            final x = inBuf[i];
-            final wet = b == 0.0
-                ? _shapeSample(x * d, mode)
-                : _shapeSample(x * d + b, mode) - dcOffset;
-            outBuf[i] = x * dryGain + wet * wetGain;
-          }
-        }
-      }
+      _processStatic(
+        inputs: inputs,
+        outputs: outputs,
+        length: length,
+        drive: _driveSmoother.current,
+        bias: staticBias ?? 0.0,
+        mix: _mixSmoother.current,
+      );
     } else {
-      // Actively ramping or audio-rate modulated path
-      final defaultDrive = (isStaticDrive && isDriveSettled)
-          ? _driveSmoother.current
-          : (staticDrive ?? 1.0);
-      final defaultBias = staticBias ?? 0.0;
-      final defaultMix = (isStaticMix && isMixSettled)
-          ? _mixSmoother.current
-          : (staticMix ?? 1.0);
-
-      for (int i = 0; i < length; i++) {
-        final d = driveBuf != null
-            ? driveBuf[i]
-            : (isStaticDrive && !isDriveSettled
-                  ? _driveSmoother.next()
-                  : defaultDrive);
-        final b = biasBuf != null ? biasBuf[i] : defaultBias;
-        final m = mixBuf != null
-            ? mixBuf[i]
-            : (isStaticMix && !isMixSettled ? _mixSmoother.next() : defaultMix);
-
-        final dcOffset = b == 0.0 ? 0.0 : _shapeSample(b, mode);
-        // final (dryGain, wetGain) = m >= 1.0 ? (0.0, 1.0) : linearMix(m);
-        final clamped = m.fastClamp(0.0, 1.0);
-        final dryGain = m >= 1.0 ? 0.0 : 1.0 - clamped;
-        final wetGain = m >= 1.0 ? 1.0 : clamped;
-
-        for (int c = 0; c < numChannels; c++) {
-          final inBuf = inputs[Saturator.audioInletOffset + c];
-          final outBuf = outputs[c];
-          final x = inBuf[i];
-          final wet = _shapeSample(x * d + b, mode) - dcOffset;
-          outBuf[i] = m >= 1.0 ? wet : x * dryGain + wet * wetGain;
-        }
-      }
+      _processModulated(
+        inputs: inputs,
+        outputs: outputs,
+        length: length,
+        driveBuf: driveBuf,
+        biasBuf: biasBuf,
+        mixBuf: mixBuf,
+        isStaticDrive: isStaticDrive,
+        isDriveSettled: isDriveSettled,
+        isStaticMix: isStaticMix,
+        isMixSettled: isMixSettled,
+        defaultDrive: (isStaticDrive && isDriveSettled)
+            ? _driveSmoother.current
+            : (staticDrive ?? 1.0),
+        defaultBias: staticBias ?? 0.0,
+        defaultMix: (isStaticMix && isMixSettled)
+            ? _mixSmoother.current
+            : (staticMix ?? 1.0),
+      );
     }
 
     if (dcBlock) {
       final sr = context.sampleRate.toDouble();
       for (int c = 0; c < numChannels; c++) {
         applyDcBlock(outputs[c], c, length, sampleRate: sr);
+      }
+    }
+  }
+
+  void _processStatic({
+    required List<Float32List> inputs,
+    required List<Float32List> outputs,
+    required int length,
+    required double drive,
+    required double bias,
+    required double mix,
+  }) {
+    final activeMode = mode;
+    final isFullWet = mix >= 1.0;
+    final dcOffset = bias == 0.0 ? 0.0 : _shapeSample(bias, activeMode);
+    final dryGain = isFullWet ? 0.0 : linearDry(mix);
+    final wetGain = isFullWet ? 1.0 : linearWet(mix);
+
+    for (int c = 0; c < numChannels; c++) {
+      final inBuf = inputs[Saturator.audioInletOffset + c];
+      final outBuf = outputs[c];
+      switch (activeMode) {
+        case .tanh:
+          for (int i = 0; i < length; i++) {
+            final dry = inBuf[i];
+            final x = dry * drive + bias;
+            final double shaped;
+            if (x > 20.0) {
+              shaped = 1.0;
+            } else if (x < -20.0) {
+              shaped = -1.0;
+            } else {
+              final e2x = math.exp(2.0 * x);
+              shaped = (e2x - 1.0) / (e2x + 1.0);
+            }
+            final wet = shaped - dcOffset;
+            outBuf[i] = isFullWet ? wet : dry * dryGain + wet * wetGain;
+          }
+        case .cubic:
+          for (int i = 0; i < length; i++) {
+            final dry = inBuf[i];
+            final x = dry * drive + bias;
+            final double shaped;
+            if (x <= -1.0) {
+              shaped = -1.0;
+            } else if (x >= 1.0) {
+              shaped = 1.0;
+            } else {
+              shaped = x * (1.5 - 0.5 * x * x);
+            }
+            final wet = shaped - dcOffset;
+            outBuf[i] = isFullWet ? wet : dry * dryGain + wet * wetGain;
+          }
+        case .algebraic:
+          for (int i = 0; i < length; i++) {
+            final dry = inBuf[i];
+            final x = dry * drive + bias;
+            final wet = (x / math.sqrt(1.0 + x * x)) - dcOffset;
+            outBuf[i] = isFullWet ? wet : dry * dryGain + wet * wetGain;
+          }
+        case .atan:
+          for (int i = 0; i < length; i++) {
+            final dry = inBuf[i];
+            final wet =
+                (_twoOverPi * math.atan(_halfPi * (dry * drive + bias))) -
+                dcOffset;
+            outBuf[i] = isFullWet ? wet : dry * dryGain + wet * wetGain;
+          }
+        case .wavefold:
+          for (int i = 0; i < length; i++) {
+            final dry = inBuf[i];
+            final wet = math.sin(_halfPi * (dry * drive + bias)) - dcOffset;
+            outBuf[i] = isFullWet ? wet : dry * dryGain + wet * wetGain;
+          }
+      }
+    }
+  }
+
+  void _processModulated({
+    required List<Float32List> inputs,
+    required List<Float32List> outputs,
+    required int length,
+    required Float32List? driveBuf,
+    required Float32List? biasBuf,
+    required Float32List? mixBuf,
+    required bool isStaticDrive,
+    required bool isDriveSettled,
+    required bool isStaticMix,
+    required bool isMixSettled,
+    required double defaultDrive,
+    required double defaultBias,
+    required double defaultMix,
+  }) {
+    final activeMode = mode;
+    for (int i = 0; i < length; i++) {
+      final d = driveBuf != null
+          ? driveBuf[i]
+          : (isStaticDrive && !isDriveSettled
+                ? _driveSmoother.next()
+                : defaultDrive);
+      final b = biasBuf != null ? biasBuf[i] : defaultBias;
+      final m = mixBuf != null
+          ? mixBuf[i]
+          : (isStaticMix && !isMixSettled ? _mixSmoother.next() : defaultMix);
+
+      final dcOffset = b == 0.0 ? 0.0 : _shapeSample(b, activeMode);
+      final clamped = m.fastClamp(0.0, 1.0);
+      final dryGain = m >= 1.0 ? 0.0 : 1.0 - clamped;
+      final wetGain = m >= 1.0 ? 1.0 : clamped;
+
+      for (int c = 0; c < numChannels; c++) {
+        final inBuf = inputs[Saturator.audioInletOffset + c];
+        final outBuf = outputs[c];
+        final x = inBuf[i];
+        final wet = _shapeSample(x * d + b, activeMode) - dcOffset;
+        outBuf[i] = m >= 1.0 ? wet : x * dryGain + wet * wetGain;
       }
     }
   }
