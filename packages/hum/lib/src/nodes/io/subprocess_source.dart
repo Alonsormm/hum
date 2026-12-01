@@ -378,7 +378,12 @@ class SubprocessSourceProcessor implements DisposableAudioProcessor {
     final int writeIdx = _writeIndex;
     final int toEnd = _capacity - writeIdx;
     if (bytesToWrite <= toEnd) {
-      _ringBuffer.setRange(writeIdx, writeIdx + bytesToWrite, data, startOffset);
+      _ringBuffer.setRange(
+        writeIdx,
+        writeIdx + bytesToWrite,
+        data,
+        startOffset,
+      );
     } else {
       _ringBuffer.setRange(writeIdx, _capacity, data, startOffset);
       _ringBuffer.setRange(

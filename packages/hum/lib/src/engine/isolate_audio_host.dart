@@ -7,7 +7,8 @@ import 'package:hum/hum.dart';
 /// Messages sent from [IsolateAudioHost] to the background audio isolate.
 sealed class const _HostToEngineMessage();
 
-class const _ApplyDiffMessage(final GraphDiff diff) extends _HostToEngineMessage;
+class const _ApplyDiffMessage(final GraphDiff diff)
+    extends _HostToEngineMessage;
 
 class const _UpdateParamMessage(final int nodeId, final Object params)
     extends _HostToEngineMessage;
@@ -20,7 +21,8 @@ class const _LoadBufferMessage({
   final TransferableTypedData? data,
 }) extends _HostToEngineMessage;
 
-class const _UnloadBufferMessage(final BufferId id) extends _HostToEngineMessage;
+class const _UnloadBufferMessage(final BufferId id)
+    extends _HostToEngineMessage;
 
 class const _RenderBlocksMessage(final int count, final SendPort replyPort)
     extends _HostToEngineMessage;

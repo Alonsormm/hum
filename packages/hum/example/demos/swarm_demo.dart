@@ -44,4 +44,5 @@ void main(List<String> args) => runDemo(
   },
 );
 
-SvfFilter _filter(Outlet audio) => SvfFilter(input: audio, cutoff: const .value(500));
+SvfFilter _filter(Outlet audio) =>
+    SvfFilter(input: audio, cutoff: const .value(500));

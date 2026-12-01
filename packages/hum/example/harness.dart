@@ -106,8 +106,7 @@ class const DemoOptions({
         'analyse',
         abbr: 'a',
         negatable: false,
-        help:
-            'Analyse signal levels, clipping, spectral balance, and bar dynamics (standalone or with --offline)',
+        help: 'Analyse signal levels, clipping, spectral balance, and bar dynamics (standalone or with --offline)',
       )
       ..addFlag(
         'json',
@@ -1143,12 +1142,14 @@ class _AudioAnalyser {
       });
     }
 
-    final overallRms =
-        overallFinite > 0 ? math.sqrt(overallSumSq / overallFinite) : 0.0;
+    final overallRms = overallFinite > 0
+        ? math.sqrt(overallSumSq / overallFinite)
+        : 0.0;
     final overallPeakDb = gainToDb(overallPeak);
     final overallRmsDb = gainToDb(overallRms);
-    final overallCrestDb =
-        overallPeak > 1e-6 && overallRms > 1e-6 ? overallPeakDb - overallRmsDb : 0.0;
+    final overallCrestDb = overallPeak > 1e-6 && overallRms > 1e-6
+        ? overallPeakDb - overallRmsDb
+        : 0.0;
 
     final totalBandEnergy = _eSub + _eLow + _eMid + _eHigh;
     final invBand = totalBandEnergy > 1e-12 ? 100.0 / totalBandEnergy : 0.0;

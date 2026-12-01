@@ -31,7 +31,10 @@ void main() {
       final processor = chance.createProcessor();
 
       const vectorSize = 64;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
 
       final inBuf = Float32List(vectorSize);
       inBuf[10] = 1.0;
@@ -63,7 +66,10 @@ void main() {
       final processor = chance.createProcessor();
 
       const vectorSize = 64;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
 
       final inBuf = Float32List(vectorSize);
       inBuf[10] = 1.0;
@@ -160,7 +166,10 @@ void main() {
       final processor = chance.createProcessor();
 
       const vectorSize = 32;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
 
       final inBuf = Float32List(vectorSize);
       inBuf[5] = 0.85; // Accented hit

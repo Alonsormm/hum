@@ -47,7 +47,10 @@ void main() {
 
     test('quantizes continuous signal to discrete bit levels', () {
       const vectorSize = 8;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
 
       final dummyOsc = SineOscillator(frequency: const .value(440));
 
@@ -94,7 +97,10 @@ void main() {
 
     test('performs sample-and-hold downsampling', () {
       const vectorSize = 8;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
 
       final dummyOsc = SineOscillator(frequency: const .value(440));
 
@@ -136,7 +142,10 @@ void main() {
 
     test('respects dry/wet mix balance', () {
       const vectorSize = 4;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
 
       final dummyOsc = SineOscillator(frequency: const .value(440));
       final input = Float32List.fromList([0.3, 0.7, -0.4, -0.8]);

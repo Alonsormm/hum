@@ -32,7 +32,10 @@ void main() {
 
     test('100% dry passes direct signal with zero delay', () {
       const vectorSize = 8;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
 
       final dummyOsc = SineOscillator(frequency: const .value(440));
       final verb = Freeverb.mono(

@@ -282,7 +282,10 @@ void main() {
     test(
       'compiles inside AudioPipeline and responds to live parameter updates',
       () {
-        final context = const ProcessContext(sampleRate: 44100, vectorSize: 128);
+        final context = const ProcessContext(
+          sampleRate: 44100,
+          vectorSize: 128,
+        );
         final clock = Clock(
           frequency: const .value(1000),
         ); // triggers every ~44 samples

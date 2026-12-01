@@ -248,7 +248,10 @@ void main() {
         );
 
         final sum = Sum.pair(wetL, wetR);
-        final context = const ProcessContext(sampleRate: 44100, vectorSize: 128);
+        final context = const ProcessContext(
+          sampleRate: 44100,
+          vectorSize: 128,
+        );
         final pipeline = compilePipeline(root: sum, context: context).pipeline!;
 
         pipeline.process();

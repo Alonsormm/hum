@@ -128,7 +128,10 @@ void main() {
       const cutoff = 1000.0;
       const q = 5.0;
 
-      final context = const ProcessContext(sampleRate: sampleRate, vectorSize: 64);
+      final context = const ProcessContext(
+        sampleRate: sampleRate,
+        vectorSize: 64,
+      );
       final processor = SvfFilterProcessor(cutoff: cutoff, resonance: q);
 
       final inBuffer = Float32List(64);

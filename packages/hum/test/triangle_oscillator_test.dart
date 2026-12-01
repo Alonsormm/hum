@@ -72,7 +72,8 @@ void main() {
 
     test('processes signal frequency modulation inlet', () {
       final context = const ProcessContext(sampleRate: 44100, vectorSize: 64);
-      final lfo = SineOscillator(frequency: const .value(2)).mapRange(200.0, 400.0);
+      final lfo = SineOscillator(frequency: const .value(2))
+          .mapRange(200.0, 400.0);
       final osc = TriangleOscillator(frequency: .signal(lfo.outlet));
       final pipeline = compilePipeline(root: osc, context: context).pipeline!;
       pipeline.process();

@@ -33,7 +33,10 @@ void main() {
 
     test('processor handles 0, 1, 2, and N inputs', () {
       const vectorSize = 8;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
 
       // 0 inputs -> silence
       final p0 = SumProcessor(numInputs: 0);

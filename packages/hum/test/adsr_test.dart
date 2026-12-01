@@ -44,7 +44,10 @@ void main() {
       final processor = adsr.createProcessor();
 
       const vectorSize = 32;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
 
       final inputs = [Float32List(vectorSize)]; // All zeroes
       final outputs = [Float32List(vectorSize)];
@@ -330,59 +333,62 @@ void main() {
       expect(processor.state, equals(AdsrState.idle));
     });
 
-    test('switching curve from exponential to linear mid-attack completes attack', () {
-      const sampleRate = 1000;
-      final dummy = Clock.bpm(120);
-      final adsr = Adsr(
-        gate: dummy.gate,
-        attack: const .value(0.05), // 50 samples
-        decay: const .value(0.02),
-        sustain: const .value(0.5),
-        release: const .value(0.02),
-        curve: EnvelopeCurve.exponential,
-      );
-      final processor = adsr.createProcessor();
+    test(
+      'switching curve from exponential to linear mid-attack completes attack',
+      () {
+        const sampleRate = 1000;
+        final dummy = Clock.bpm(120);
+        final adsr = Adsr(
+          gate: dummy.gate,
+          attack: const .value(0.05), // 50 samples
+          decay: const .value(0.02),
+          sustain: const .value(0.5),
+          release: const .value(0.02),
+          curve: EnvelopeCurve.exponential,
+        );
+        final processor = adsr.createProcessor();
 
-      // Block 1: 12 samples into exponential attack
-      final gate1 = Float32List(12)..fillRange(0, 12, 1.0);
-      final out1 = [Float32List(12)];
-      processor.process(
-        const ProcessContext(sampleRate: sampleRate, vectorSize: 12),
-        [gate1],
-        out1,
-      );
-      final midLevel = out1[0].last;
-      expect(processor.state, equals(AdsrState.attack));
-      expect(midLevel, greaterThan(0.0));
-      expect(midLevel, lessThan(1.0));
+        // Block 1: 12 samples into exponential attack
+        final gate1 = Float32List(12)..fillRange(0, 12, 1.0);
+        final out1 = [Float32List(12)];
+        processor.process(
+          const ProcessContext(sampleRate: sampleRate, vectorSize: 12),
+          [gate1],
+          out1,
+        );
+        final midLevel = out1[0].last;
+        expect(processor.state, equals(AdsrState.attack));
+        expect(midLevel, greaterThan(0.0));
+        expect(midLevel, lessThan(1.0));
 
-      // Switch to linear mid-attack
-      processor.update((
-        attack: 0.05,
-        decay: 0.02,
-        sustain: 0.5,
-        release: 0.02,
-        curve: EnvelopeCurve.linear,
-        interpTime: 0.02,
-      ));
+        // Switch to linear mid-attack
+        processor.update((
+          attack: 0.05,
+          decay: 0.02,
+          sustain: 0.5,
+          release: 0.02,
+          curve: EnvelopeCurve.linear,
+          interpTime: 0.02,
+        ));
 
-      // Block 2: continue holding gate; should rise past midLevel, peak at 1.0, and reach sustain
-      final gate2 = Float32List(80)..fillRange(0, 80, 1.0);
-      final out2 = [Float32List(80)];
-      processor.process(
-        const ProcessContext(sampleRate: sampleRate, vectorSize: 80),
-        [gate2],
-        out2,
-      );
+        // Block 2: continue holding gate; should rise past midLevel, peak at 1.0, and reach sustain
+        final gate2 = Float32List(80)..fillRange(0, 80, 1.0);
+        final out2 = [Float32List(80)];
+        processor.process(
+          const ProcessContext(sampleRate: sampleRate, vectorSize: 80),
+          [gate2],
+          out2,
+        );
 
-      expect(out2[0][0], greaterThan(midLevel));
-      double peak = 0.0;
-      for (final s in out2[0]) {
-        if (s > peak) peak = s;
-      }
-      expect(peak, closeTo(1.0, 0.01));
-      expect(processor.state, equals(AdsrState.sustain));
-    });
+        expect(out2[0][0], greaterThan(midLevel));
+        double peak = 0.0;
+        for (final s in out2[0]) {
+          if (s > peak) peak = s;
+        }
+        expect(peak, closeTo(1.0, 0.01));
+        expect(processor.state, equals(AdsrState.sustain));
+      },
+    );
 
     test('smooths live sustain updates without hard jumps', () {
       const sampleRate = 1000;

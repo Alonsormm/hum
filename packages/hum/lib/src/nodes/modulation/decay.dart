@@ -108,6 +108,7 @@ class DecayProcessor({
   // ln(1.05 / 0.05) = ln(21.0): crosses 0.0 at t = decay with 5% undershoot.
   static const double _expDecayLog = 3.044522437723423;
   static const double _expUndershoot = 0.05;
+
   /// Current envelope output amplitude (0.0 to 1.0).
   double level = 0.0;
 
@@ -232,7 +233,8 @@ class DecayProcessor({
           case .decay:
             switch (activeCurve) {
               case .exponential:
-                currentLevel += expDecayCoeff * (-_expUndershoot - currentLevel);
+                currentLevel +=
+                    expDecayCoeff * (-_expUndershoot - currentLevel);
               case .linear:
                 currentLevel -= linDecayRate;
             }
@@ -300,7 +302,8 @@ class DecayProcessor({
             }
             switch (activeCurve) {
               case .exponential:
-                currentLevel += _expDecayCoeff * (-_expUndershoot - currentLevel);
+                currentLevel +=
+                    _expDecayCoeff * (-_expUndershoot - currentLevel);
               case .linear:
                 currentLevel -= _linDecayRate;
             }

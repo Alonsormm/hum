@@ -25,7 +25,10 @@ void main() {
 
     test('renders fan-out and fan-in with multi-outlet stereo nodes', () {
       final osc = SineOscillator(frequency: const .value(220));
-      final chorus = Chorus.toStereo(input: osc.outlet, rate: const .value(0.5));
+      final chorus = Chorus.toStereo(
+        input: osc.outlet,
+        rate: const .value(0.5),
+      );
       final reverb = Freeverb.stereo(left: chorus.left, right: chorus.right);
       final out = Out.stereo(left: reverb.left, right: reverb.right);
 

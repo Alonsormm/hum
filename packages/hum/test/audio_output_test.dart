@@ -404,9 +404,7 @@ void main() {
         await proc.ensureStarted();
         proc.process(context, [Float32List(4)], const []);
 
-        await proc
-            .close(waitForExit: true)
-            .timeout(const Duration(seconds: 2));
+        await proc.close(waitForExit: true).timeout(const Duration(seconds: 2));
         expect(proc.isClosed, isTrue);
       },
     );

@@ -46,7 +46,10 @@ void main() {
       final processor = decay.createProcessor();
 
       const vectorSize = 32;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
 
       final inputs = [Float32List(vectorSize)];
       final outputs = [Float32List(vectorSize)];
@@ -380,7 +383,11 @@ void main() {
       expect(midLevel, lessThan(1.0));
 
       // Switch to linear mid-attack
-      processor.update((decay: 0.03, attack: 0.05, curve: EnvelopeCurve.linear));
+      processor.update((
+        decay: 0.03,
+        attack: 0.05,
+        curve: EnvelopeCurve.linear,
+      ));
 
       // Block 2: should finish rising to 1.0, decay, and return to idle
       final trigger2 = Float32List(100);

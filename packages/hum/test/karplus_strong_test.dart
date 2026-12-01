@@ -221,7 +221,10 @@ void main() {
           pickPosition: 0.25,
           damping: 0.4,
         );
-        final context = const ProcessContext(sampleRate: 44100, vectorSize: 256);
+        final context = const ProcessContext(
+          sampleRate: 44100,
+          vectorSize: 256,
+        );
 
         // Gate stays low -> strictly silent output.
         final zeroGate = Float32List(256);

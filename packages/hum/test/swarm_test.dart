@@ -156,7 +156,10 @@ void main() {
     test(
       'in-place parameter update preserves processors and phase continuity',
       () {
-        final context = const ProcessContext(sampleRate: 44100, vectorSize: 128);
+        final context = const ProcessContext(
+          sampleRate: 44100,
+          vectorSize: 128,
+        );
         final engine = AudioEngine(context: context);
 
         final swarm1 = Swarm.sawtooth(

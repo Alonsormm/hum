@@ -83,7 +83,10 @@ void main() {
         feedback: const .value(0.7),
         mix: const .value(0.4),
       );
-      expect(valid.compare(updatedDynamic), equals(NodeComparisonResult.update));
+      expect(
+        valid.compare(updatedDynamic),
+        equals(NodeComparisonResult.update),
+      );
 
       final changedStages = Phaser.mono(input: osc.outlet, stages: 8);
       expect(
@@ -100,13 +103,17 @@ void main() {
 
       final emptyChannels = Phaser(channels: const []);
       expect(
-        emptyChannels.errors.any((e) => e is AudioNodeParamError && e.param == 'channels'),
+        emptyChannels.errors.any(
+          (e) => e is AudioNodeParamError && e.param == 'channels',
+        ),
         isTrue,
       );
 
       final badStages = Phaser.mono(input: osc.outlet, stages: 0);
       expect(
-        badStages.errors.any((e) => e is AudioNodeParamError && e.param == 'stages'),
+        badStages.errors.any(
+          (e) => e is AudioNodeParamError && e.param == 'stages',
+        ),
         isTrue,
       );
 
@@ -116,13 +123,17 @@ void main() {
         maxFreq: const .value(500.0),
       );
       expect(
-        invertedFreqs.errors.any((e) => e is AudioNodeParamError && e.param == 'minFreq'),
+        invertedFreqs.errors.any(
+          (e) => e is AudioNodeParamError && e.param == 'minFreq',
+        ),
         isTrue,
       );
 
       final badInterp = Phaser.mono(input: osc.outlet, interpTime: -0.1);
       expect(
-        badInterp.errors.any((e) => e is AudioNodeParamError && e.param == 'interpTime'),
+        badInterp.errors.any(
+          (e) => e is AudioNodeParamError && e.param == 'interpTime',
+        ),
         isTrue,
       );
     });
@@ -215,56 +226,59 @@ void main() {
       expect(dcOut.last, closeTo(1.0, 1e-3));
     });
 
-    test('supports configurable stage counts (4, 6, 8, 12) and remains stable', () {
-      const sampleRate = 44100;
-      const vectorSize = 256;
-      const context = ProcessContext(
-        sampleRate: sampleRate,
-        vectorSize: vectorSize,
-      );
-
-      final inBuf = Float32List(vectorSize);
-      for (int i = 0; i < vectorSize; i++) {
-        // Harmonically rich test signal
-        inBuf[i] =
-            0.4 * math.sin(2.0 * math.pi * 220.0 * i / sampleRate) +
-            0.3 * math.sin(2.0 * math.pi * 660.0 * i / sampleRate) +
-            0.2 * math.sin(2.0 * math.pi * 1540.0 * i / sampleRate);
-      }
-
-      final outputsByStages = <int, Float32List>{};
-      for (final stages in [4, 6, 8, 12]) {
-        final proc = PhaserProcessor(
-          numInputs: 1,
-          numOutputs: 1,
-          stages: stages,
-          rate: 1.0,
-          depth: 1.0,
-          minFreq: 200.0,
-          maxFreq: 3000.0,
-          feedback: 0.7,
-          mix: 0.5,
+    test(
+      'supports configurable stage counts (4, 6, 8, 12) and remains stable',
+      () {
+        const sampleRate = 44100;
+        const vectorSize = 256;
+        const context = ProcessContext(
+          sampleRate: sampleRate,
+          vectorSize: vectorSize,
         );
-        final outBuf = Float32List(vectorSize);
-        for (int b = 0; b < 10; b++) {
-          proc.process(context, [inBuf], [outBuf]);
-        }
 
+        final inBuf = Float32List(vectorSize);
         for (int i = 0; i < vectorSize; i++) {
-          expect(outBuf[i].isFinite, isTrue);
-          expect(outBuf[i].abs(), lessThan(5.0));
+          // Harmonically rich test signal
+          inBuf[i] =
+              0.4 * math.sin(2.0 * math.pi * 220.0 * i / sampleRate) +
+              0.3 * math.sin(2.0 * math.pi * 660.0 * i / sampleRate) +
+              0.2 * math.sin(2.0 * math.pi * 1540.0 * i / sampleRate);
         }
-        outputsByStages[stages] = Float32List.fromList(outBuf);
-      }
 
-      // 4-stage and 12-stage outputs should measurably differ
-      double maxDiff = 0.0;
-      for (int i = 0; i < vectorSize; i++) {
-        final d = (outputsByStages[4]![i] - outputsByStages[12]![i]).abs();
-        if (d > maxDiff) maxDiff = d;
-      }
-      expect(maxDiff, greaterThan(0.05));
-    });
+        final outputsByStages = <int, Float32List>{};
+        for (final stages in [4, 6, 8, 12]) {
+          final proc = PhaserProcessor(
+            numInputs: 1,
+            numOutputs: 1,
+            stages: stages,
+            rate: 1.0,
+            depth: 1.0,
+            minFreq: 200.0,
+            maxFreq: 3000.0,
+            feedback: 0.7,
+            mix: 0.5,
+          );
+          final outBuf = Float32List(vectorSize);
+          for (int b = 0; b < 10; b++) {
+            proc.process(context, [inBuf], [outBuf]);
+          }
+
+          for (int i = 0; i < vectorSize; i++) {
+            expect(outBuf[i].isFinite, isTrue);
+            expect(outBuf[i].abs(), lessThan(5.0));
+          }
+          outputsByStages[stages] = Float32List.fromList(outBuf);
+        }
+
+        // 4-stage and 12-stage outputs should measurably differ
+        double maxDiff = 0.0;
+        for (int i = 0; i < vectorSize; i++) {
+          final d = (outputsByStages[4]![i] - outputsByStages[12]![i]).abs();
+          if (d > maxDiff) maxDiff = d;
+        }
+        expect(maxDiff, greaterThan(0.05));
+      },
+    );
 
     test('positive and negative feedback remain bounded and alter timbre', () {
       const sampleRate = 44100;
@@ -483,37 +497,40 @@ void main() {
       expect(_rms(outBuf), lessThan(1e-3));
     });
 
-    test('supports pipeline compilation, audio-rate params, and outlet extension', () {
-      final osc = SawtoothOscillator(frequency: const .value(110));
-      final lfo = SineOscillator(frequency: const .value(0.25));
-      final phaser = osc.outlet.phaser(
-        stages: 8,
-        rate: const .value(0.6),
-        depth: const .value(0.9),
-        minFreq: const .value(250.0),
-        maxFreq: const .value(3500.0),
-        feedback: const .value(0.6),
-        mix: const .value(0.5),
-        modulation: lfo.outlet,
-        toStereo: true,
-      );
+    test(
+      'supports pipeline compilation, audio-rate params, and outlet extension',
+      () {
+        final osc = SawtoothOscillator(frequency: const .value(110));
+        final lfo = SineOscillator(frequency: const .value(0.25));
+        final phaser = osc.outlet.phaser(
+          stages: 8,
+          rate: const .value(0.6),
+          depth: const .value(0.9),
+          minFreq: const .value(250.0),
+          maxFreq: const .value(3500.0),
+          feedback: const .value(0.6),
+          mix: const .value(0.5),
+          modulation: lfo.outlet,
+          toStereo: true,
+        );
 
-      final compiled = compilePipeline(
-        roots: [phaser],
-        context: const ProcessContext(sampleRate: 44100, vectorSize: 64),
-      );
-      expect(compiled.diagnostics, isEmpty);
-      expect(compiled.pipeline, isNotNull);
-      final pipeline = compiled.pipeline!;
-      pipeline.process();
-      expect(pipeline.outputs.length, equals(2));
-      expect(pipeline.outputs[0].length, equals(64));
-      expect(pipeline.outputs[1].length, equals(64));
-      for (final out in pipeline.outputs) {
-        for (int i = 0; i < out.length; i++) {
-          expect(out[i].isFinite, isTrue);
+        final compiled = compilePipeline(
+          roots: [phaser],
+          context: const ProcessContext(sampleRate: 44100, vectorSize: 64),
+        );
+        expect(compiled.diagnostics, isEmpty);
+        expect(compiled.pipeline, isNotNull);
+        final pipeline = compiled.pipeline!;
+        pipeline.process();
+        expect(pipeline.outputs.length, equals(2));
+        expect(pipeline.outputs[0].length, equals(64));
+        expect(pipeline.outputs[1].length, equals(64));
+        for (final out in pipeline.outputs) {
+          for (int i = 0; i < out.length; i++) {
+            expect(out[i].isFinite, isTrue);
+          }
         }
-      }
-    });
+      },
+    );
   });
 }
