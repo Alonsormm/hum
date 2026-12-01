@@ -53,6 +53,15 @@ void main() {
       expect(soxSource.arguments, contains('2'));
       expect(soxSource.arguments, contains('16'));
 
+      final soxDeviceSource = SubprocessSource.sox(
+        inputType: 'coreaudio',
+        input: 'Scarlett 2i2 USB',
+      );
+      expect(
+        soxDeviceSource.arguments.take(4).toList(),
+        equals(['-q', '-t', 'coreaudio', 'Scarlett 2i2 USB']),
+      );
+
       final ffmpegSource = SubprocessSource.ffmpeg(
         numChannels: 1,
         sampleRate: 44100,

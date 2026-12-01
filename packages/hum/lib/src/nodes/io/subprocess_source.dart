@@ -21,11 +21,14 @@ class SubprocessSource({
   /// Creates a source configured to pipe audio from `sox` or `rec`.
   ///
   /// By default, captures audio from the system's default input ([input] = `'-d'`).
-  /// Pass an audio file path to decode from disk instead.
+  /// Pass an audio file path to decode from disk instead, or specify [inputType]
+  /// (e.g. `'coreaudio'` on macOS, `'alsa'` on Linux, `'waveaudio'` on Windows)
+  /// alongside a device name in [input] to capture from a specific audio device.
   SubprocessSource.sox({
     int numChannels = 1,
     String executable = 'sox',
     String input = '-d',
+    String? inputType,
     int sampleRate = 44100,
     WavFormat format = .float32,
     int bufferCapacity = 1048576,
@@ -33,6 +36,7 @@ class SubprocessSource({
          executable: executable,
          arguments: [
            '-q',
+           if (inputType != null) ...['-t', inputType],
            input,
            '-t',
            'raw',
