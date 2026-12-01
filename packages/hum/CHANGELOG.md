@@ -1,6 +1,6 @@
 ## 0.1.3
 * Signal input for envelope parameters in `Adsr` and `Decay` now work as expected.
-* New node: `Phaser`.
+* New nodes: `Phaser`, `Limiter`.
 
 ## 0.1.2
 
