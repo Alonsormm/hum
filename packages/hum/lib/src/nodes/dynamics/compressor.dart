@@ -14,6 +14,30 @@ typedef CompressorParams = ({
   bool hasSidechain,
 });
 
+/// Gain-reduction and detector-peak telemetry reading emitted by [Compressor].
+///
+/// Each reading summarizes the maximum gain reduction and peak detector level
+/// observed over the window since the previous telemetry flush.
+class const CompressorReading({
+  /// Maximum gain reduction applied since the previous flush, in dB (`>= 0.0`).
+  required final double gainReductionDb,
+
+  /// Maximum linear detector peak (linked channels or external sidechain)
+  /// observed since the previous flush.
+  required final double inputPeak,
+}) {
+  /// Maximum detector peak converted to dBFS.
+  double get inputPeakDb => gainToDb(inputPeak);
+
+  /// Whether any compression occurred during this telemetry window.
+  bool get isCompressing => gainReductionDb > 0.0;
+
+  @override
+  String toString() =>
+      'CompressorReading(gainReductionDb: ${gainReductionDb.toStringAsFixed(2)}, '
+      'inputPeak: ${inputPeak.toStringAsFixed(4)})';
+}
+
 /// A studio-grade digital feed-forward dynamic range compressor and brickwall limiter.
 ///
 /// Implements a 4-stage digital feed-forward architecture:
@@ -44,7 +68,8 @@ class Compressor({
   final ControlParam<double> release = const .value(0.100),
   final ControlParam<double> knee = const .value(6.0),
   final ControlParam<double> makeupGain = const .value(0.0),
-}) extends AudioNode<CompressorProcessor> {
+}) extends AudioNode<CompressorProcessor>
+    with TelemetryNode<CompressorReading> {
   factory mono(
     Outlet input, {
     Outlet? sidechain,
@@ -188,6 +213,10 @@ class Compressor({
     makeupGain: makeupGain.valueOrNull,
     hasSidechain: sidechain != null,
   );
+
+  @override
+  CompressorReading decodeTelemetry(Float32List data) =>
+      CompressorReading(gainReductionDb: data[0], inputPeak: data[1]);
 }
 
 /// Processor implementing linked multi-channel digital feed-forward dynamic range compression.
@@ -200,13 +229,20 @@ class CompressorProcessor({
   var double? knee = 6.0,
   var double? makeupGain = 0.0,
   var bool hasSidechain = false,
-}) implements AudioProcessor {
+}) implements TelemetryProcessor {
   double _envelopeDb = 0.0;
   double _lastSampleRate = 0.0;
   double _lastAttack = -1.0;
   double _lastRelease = -1.0;
   double _cachedAlphaAttack = 0.0;
   double _cachedAlphaRelease = 0.0;
+
+  // telemetry
+  @override
+  int get telemetryLength => 2;
+  double _telemetryMaxGrDb = 0.0;
+  double _telemetryMaxInputPeak = 0.0;
+  int _telemetrySampleCount = 0;
 
   /// Current smoothed gain reduction envelope in decibels (typically <= 0.0 dB).
   double get envelopeDb => _envelopeDb;
@@ -315,6 +351,8 @@ class CompressorProcessor({
     final double currentMakeup = staticMakeup ?? 0.0;
 
     double envDb = _envelopeDb;
+    double maxGrDb = _telemetryMaxGrDb;
+    double maxInPeak = _telemetryMaxInputPeak;
 
     if (isStaticParams) {
       // Fast path: static scalar parameters
@@ -346,6 +384,7 @@ class CompressorProcessor({
             if (val > peak) peak = val;
           }
         }
+        if (peak > maxInPeak) maxInPeak = peak;
 
         final inputDb = gainToDb(peak);
 
@@ -362,6 +401,9 @@ class CompressorProcessor({
         if (envDb.abs() < 1e-6) {
           envDb = 0.0;
         }
+
+        final double grDb = -envDb;
+        if (grDb > maxGrDb) maxGrDb = grDb;
 
         // Total gain and VCA application
         final totalGainDb = envDb + m;
@@ -394,6 +436,7 @@ class CompressorProcessor({
             if (val > peak) peak = val;
           }
         }
+        if (peak > maxInPeak) maxInPeak = peak;
 
         final inputDb = gainToDb(peak);
 
@@ -411,6 +454,9 @@ class CompressorProcessor({
           envDb = 0.0;
         }
 
+        final double grDb = -envDb;
+        if (grDb > maxGrDb) maxGrDb = grDb;
+
         //  VCA
         final totalGainDb = envDb + m;
         final gain = dbToGain(totalGainDb);
@@ -422,6 +468,22 @@ class CompressorProcessor({
     }
 
     _envelopeDb = envDb;
+    _telemetryMaxGrDb = maxGrDb;
+    _telemetryMaxInputPeak = maxInPeak;
+    _telemetrySampleCount += length;
+  }
+
+  @override
+  bool writeTelemetry(Float32List out, int offset) {
+    if (_telemetrySampleCount == 0) return false;
+
+    out[offset] = _telemetryMaxGrDb;
+    out[offset + 1] = _telemetryMaxInputPeak;
+
+    _telemetryMaxGrDb = 0.0;
+    _telemetryMaxInputPeak = 0.0;
+    _telemetrySampleCount = 0;
+    return true;
   }
 }
 

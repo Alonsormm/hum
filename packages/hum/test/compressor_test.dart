@@ -161,7 +161,10 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
       // -18 dB is ~0.1259 amplitude (below -12 dB threshold)
       final inAmp = dbToGain(-18.0);
       final inBuffer = Float32List(vectorSize)..fillRange(0, vectorSize, inAmp);
@@ -186,7 +189,10 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
       // Input at 0 dB (amplitude 1.0)
       // Overshoot = 0 - (-20) = +20 dB
       // Reduction = -20 * (1 - 1/4) = -15 dB
@@ -214,7 +220,10 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
 
       // Amplitude 1.0 (0 dB) -> exceeds -6 dB threshold
       final inBuffer = Float32List(vectorSize)..fillRange(0, vectorSize, 1.0);
@@ -249,7 +258,10 @@ void main() {
       );
 
       const vectorSize = 4;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
       final inBuf = Float32List(vectorSize);
       final outBuf = Float32List(vectorSize);
 
@@ -305,7 +317,10 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
       // -18 dB input -> passes compressor with 0 dB reduction, then boosted by +6 dB
       final inAmp = dbToGain(-18.0);
       final inBuffer = Float32List(vectorSize)..fillRange(0, vectorSize, inAmp);
@@ -400,7 +415,10 @@ void main() {
       );
 
       const vectorSize = 8;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
       // Left channel is loud (1.0 = 0 dB), Right channel is quieter (0.2 = -14 dB)
       final leftIn = Float32List(vectorSize)..fillRange(0, vectorSize, 1.0);
       final rightIn = Float32List(vectorSize)..fillRange(0, vectorSize, 0.2);
@@ -437,7 +455,10 @@ void main() {
 
       final out = Out.mono(comp.outlet);
       const vectorSize = 16;
-      final context = const ProcessContext(sampleRate: 44100, vectorSize: vectorSize);
+      final context = const ProcessContext(
+        sampleRate: 44100,
+        vectorSize: vectorSize,
+      );
       final pipeline = compilePipeline(root: out, context: context).pipeline!;
 
       // Execute pipeline
@@ -492,5 +513,94 @@ void main() {
         expect(proc.ratio, equals(8.0));
       },
     );
+  });
+
+  group('Compressor telemetry & SyncAudioHost integration', () {
+    test(
+      'reports gain reduction and detector peak when compressing and 0 when idle',
+      () async {
+        const context = ProcessContext(sampleRate: 48000, vectorSize: 64);
+        final host = SyncAudioHost(
+          context: context,
+          telemetryInterval: const Duration(milliseconds: 10),
+        );
+
+        final osc = SineOscillator(frequency: const .value(440.0));
+        final gain = Mult.mono(
+          input: osc.outlet,
+          value: const .value(1.0),
+          interpTime: 0.0,
+        );
+        // 0 dB input over -12 dB threshold with 4:1 ratio -> 9 dB reduction.
+        final comp = Compressor.mono(
+          gain.outlet,
+          threshold: const .value(-12.0),
+          ratio: const .value(4.0),
+          attack: const .value(0.0),
+          release: const .value(0.01),
+          knee: const .value(0.0),
+        );
+        final out = Out.mono(comp.outlet);
+
+        expect(host.setGraph(root: out), isEmpty);
+
+        final channel = host.telemetryOf(comp)!;
+        final readings = <CompressorReading>[];
+        final sub = channel.stream.listen(readings.add);
+
+        await host.renderBlocks(40);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(readings, isNotEmpty);
+        final last = readings.last;
+        expect(last.isCompressing, isTrue);
+        expect(last.gainReductionDb, closeTo(9.0, 0.2));
+        expect(last.inputPeak, closeTo(1.0, 0.02));
+        expect(last.inputPeakDb, closeTo(0.0, 0.2));
+
+        // Drop signal below -12 dB (~0.251) -> telemetry settles to 0 dB GR.
+        host.update(
+          gain,
+          Mult.mono(
+            input: osc.outlet,
+            value: const .value(0.1),
+            interpTime: 0.0,
+          ).params,
+        );
+        await host.renderBlocks(160);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(channel.latest!.isCompressing, isFalse);
+        expect(channel.latest!.gainReductionDb, equals(0.0));
+        expect(channel.latest!.inputPeak, closeTo(0.1, 0.01));
+
+        await sub.cancel();
+        await host.dispose();
+      },
+    );
+
+    test('writeTelemetry returns false before any samples are processed', () {
+      const context = ProcessContext(sampleRate: 48000, vectorSize: 64);
+      final proc = CompressorProcessor(
+        numChannels: 1,
+        threshold: -12.0,
+        ratio: 4.0,
+        attack: 0.0,
+        release: 0.0,
+        knee: 0.0,
+      );
+      final outTelemetry = Float32List(2);
+
+      expect(proc.writeTelemetry(outTelemetry, 0), isFalse);
+
+      final inp = Float32List(64)..fillRange(0, 64, 1.0);
+      final out = Float32List(64);
+      proc.process(context, _compressorInputs(inp), [out]);
+
+      expect(proc.writeTelemetry(outTelemetry, 0), isTrue);
+      expect(outTelemetry[0], closeTo(9.0, 0.05));
+      expect(outTelemetry[1], closeTo(1.0, 1e-6));
+      expect(proc.writeTelemetry(outTelemetry, 0), isFalse);
+    });
   });
 }
