@@ -1,5 +1,6 @@
 ## 0.1.4
-* New nodes: `MidSideEncode`, `MidSideDecode`, `StereoWidth`.
+* New nodes: `MidSideEncode`, `MidSideDecode`, `StereoWidth`, `BiquadFilter` (cytomic-style TPT filter).
+* Fixed `SmoothedValue` not smoothing when first configured with 44.1 kHz and a 0.05 s ramp.
 
 ## 0.1.3
 * Signal input for envelope parameters in `Adsr` and `Decay` now work as expected.
