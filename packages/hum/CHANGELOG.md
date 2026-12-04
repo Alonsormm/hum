@@ -1,3 +1,6 @@
+## 0.1.4
+* New nodes: `MidSideEncode`, `MidSideDecode`, `StereoWidth`.
+
 ## 0.1.3
 * Signal input for envelope parameters in `Adsr` and `Decay` now work as expected.
 * New nodes: `Phaser`, `Limiter`, `EnvelopeFollower`.
