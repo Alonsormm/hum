@@ -13,8 +13,11 @@ class SmoothedValue {
   double _current;
   double _target;
   double _coeff = 1.0;
-  double _sampleRate = 44100.0;
-  double _rampTime = 0.05;
+  // NaN sentinels: guarantee the first configure() call always computes the
+  // coefficient, even if its arguments equal what would otherwise be defaults
+  // (e.g. 44100 Hz with a 0.05 s ramp). NaN never compares equal.
+  double _sampleRate = double.nan;
+  double _rampTime = double.nan;
 
   // Settle factor ln(1000) ≈ 6.907755 so that the smoother reaches 99.9% (-60 dB)
   // of the target within the specified rampTime.

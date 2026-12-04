@@ -20,6 +20,19 @@ void main() {
       expect(smoother.next(), equals(440.0));
     });
 
+    test('first configure with 44.1k / 0.05s still enables smoothing', () {
+      // Regression: these values used to match the internal placeholder
+      // defaults, so configure() returned early and the glide was instant.
+      final smoother = SmoothedValue(0.0);
+      smoother.configure(sampleRate: 44100.0, rampTime: 0.05);
+      smoother.setTarget(1.0);
+
+      final first = smoother.next();
+      expect(first, greaterThan(0.0));
+      expect(first, lessThan(0.01));
+      expect(smoother.isSettled, isFalse);
+    });
+
     test('glides smoothly towards new target', () {
       final smoother = SmoothedValue(0.0);
       smoother.configure(sampleRate: 1000.0, rampTime: 0.1); // 100 samples ramp
