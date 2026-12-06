@@ -23,7 +23,7 @@ expect_abort() {
   { "$@"; } > probe.log 2>&1 || status=$?
   if [[ $status != 134 ]] || ! grep -Fm 1 "$message" probe.log; then
     cat probe.log >&2
-    printf 'Expected SIGABRT (134), got %s\n' "$status" >&2
+    printf 'Expected SIGABRT (134) containing "%s", got status %s\n' "$message" "$status" >&2
     return 1
   fi
 }

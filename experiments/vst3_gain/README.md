@@ -28,20 +28,23 @@ separate numerical host test. It does not install the plug-in in the system
 VST3 search path. The bundle is `build/vst3_gain/VST3/Release/HumGain.vst3`.
 
 The numerical host creates the component through the SDK's VST3 loader and
-calls `IAudioProcessor::process` from a separate thread. It checks 80 stereo
+calls `IAudioProcessor::process` from a separate thread. It checks 160 stereo
 blocks at 44.1 and 48 kHz, with 1 to 512 frames, including odd sizes, aliased
-input/output, and silent channels. The measured maximum absolute error was
-zero. Steinberg's SDK 3.8.1 validator reported 47 passed and 0 failed.
+input/output, all silence flag masks (with non-zero sentinel inputs), zero-frame
+flushes, and missing input buses. The measured maximum absolute error was zero.
+Steinberg's SDK 3.8.1 validator reported 47 passed and 0 failed.
 
 ## Audio boundary
 
 The VST3 `setActive` starts one bundled `dart compile exe` worker per active
-instance with the negotiated sample rate and maximum block size. The worker
-creates the Hum graph, configures two input buffers, warms it up, and signals
-readiness. VST3 `process` copies the two planar Float32 channels into a
-preallocated staging buffer. A private Unix socket carries an `int32` frame
-count and the two packed float planes. The worker returns two packed float
-planes with the same number of frames.
+instance with the negotiated sample rate, maximum block size, and a dedicated
+inherited IPC file descriptor (with `stdin`/`stdout` redirected to `/dev/null`
+and `POSIX_SPAWN_CLOEXEC_DEFAULT` set). The worker creates the Hum graph,
+configures two input buffers, warms it up, and signals readiness. VST3 `process`
+copies the two planar Float32 channels into a preallocated staging buffer. The
+private Unix socket carries an `int32` frame count and the two packed float
+planes. The worker returns two packed float planes with the same number of
+frames.
 
 Hum uses a fixed `ProcessContext.vectorSize` that must be a multiple of four.
 The worker processes vectors of 64 and pads the final partial vector. It only

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <future>
 #include <iostream>
 #include <limits>
@@ -18,10 +19,10 @@ namespace {
 using namespace Steinberg;
 using namespace Steinberg::Vst;
 
-constexpr int32 channels = 2;
-constexpr int32 maxFrames = 512;
-constexpr Sample32 gain = 0.5f;
-constexpr Sample32 tolerance = 1e-7f;
+constexpr size_t kChannels = 2;
+constexpr size_t kMaxFrames = 512;
+constexpr Sample32 kGain = 0.5f;
+constexpr Sample32 kTolerance = 1e-7f;
 
 void require(bool condition, std::string_view operation) {
     if (!condition) {
@@ -29,13 +30,24 @@ void require(bool condition, std::string_view operation) {
     }
 }
 
-Sample32 verifyBlock(IAudioProcessor& processor, int32 frames, bool inPlace, uint64 silence) {
-    std::array<std::array<Sample32, maxFrames>, channels> input;
-    std::array<std::array<Sample32, maxFrames>, channels> output;
-    for (int32 channel = 0; channel < channels; ++channel) {
-        for (int32 frame = 0; frame < maxFrames; ++frame) {
-            const auto value = ((frame * 5 + frames + channel * 23) % 61 - 30) / 32.0f;
-            input[channel][frame] = (silence & (uint64{1} << channel)) ? 0.0f : value;
+struct ComponentGuard {
+    IComponent* component = nullptr;
+    ~ComponentGuard() {
+        if (component) {
+            component->terminate();
+        }
+    }
+};
+
+Sample32 verifyBlock(IAudioProcessor& processor, size_t frames, bool inPlace, uint64 silence) {
+    std::array<std::array<Sample32, kMaxFrames>, kChannels> input;
+    std::array<std::array<Sample32, kMaxFrames>, kChannels> output;
+    for (size_t channel = 0; channel < kChannels; ++channel) {
+        for (size_t frame = 0; frame < kMaxFrames; ++frame) {
+            // Keep non-zero sentinel samples even when silenceFlags is set so we
+            // verify the plugin actually honors silenceFlags instead of reading garbage.
+            const auto raw = static_cast<int32>((frame * 5 + frames + channel * 23) % 61) - 30;
+            input[channel][frame] = static_cast<Sample32>(raw) / 32.0f;
         }
         output[channel].fill(std::numeric_limits<Sample32>::quiet_NaN());
     }
@@ -44,17 +56,19 @@ Sample32 verifyBlock(IAudioProcessor& processor, int32 frames, bool inPlace, uin
     Sample32* outputBuffers[] = {output[0].data(), output[1].data()};
 
     AudioBusBuffers inputBus;
-    inputBus.numChannels = channels;
+    inputBus.numChannels = static_cast<int32>(kChannels);
     inputBus.silenceFlags = silence;
     inputBus.channelBuffers32 = inputBuffers;
     AudioBusBuffers outputBus;
-    outputBus.numChannels = channels;
+    outputBus.numChannels = static_cast<int32>(kChannels);
+    // Pre-poison output silenceFlags to ensure the plugin resets stale flags.
+    outputBus.silenceFlags = ~uint64{0};
     outputBus.channelBuffers32 = inPlace ? inputBuffers : outputBuffers;
 
     ProcessData data;
     data.processMode = kRealtime;
     data.symbolicSampleSize = kSample32;
-    data.numSamples = frames;
+    data.numSamples = static_cast<int32>(frames);
     data.numInputs = 1;
     data.numOutputs = 1;
     data.inputs = &inputBus;
@@ -64,17 +78,17 @@ Sample32 verifyBlock(IAudioProcessor& processor, int32 frames, bool inPlace, uin
     Sample32 maxError = 0;
     uint64 expectedSilence = 0;
     const auto& rendered = inPlace ? input : output;
-    for (int32 channel = 0; channel < channels; ++channel) {
-        const auto& expectedPlane = original[channel];
-        if (std::all_of(expectedPlane.begin(), expectedPlane.begin() + frames,
-                        [](Sample32 sample) { return sample == 0.0f; })) {
-            expectedSilence |= uint64{1} << channel;
-        }
-        for (int32 frame = 0; frame < frames; ++frame) {
-            const auto expected = gain * expectedPlane[frame];
+    for (size_t channel = 0; channel < kChannels; ++channel) {
+        const bool channelSilent = (silence & (uint64{1} << channel)) != 0;
+        bool allZero = true;
+        for (size_t frame = 0; frame < frames; ++frame) {
+            const auto expected = channelSilent ? 0.0f : kGain * original[channel][frame];
+            if (expected != 0.0f) {
+                allZero = false;
+            }
             const auto actual = rendered[channel][frame];
             const auto error = std::abs(actual - expected);
-            if (!(error <= tolerance)) {
+            if (!(error <= kTolerance)) {
                 std::cerr << "Block " << frames << ", channel " << channel << ", frame " << frame
                           << " (in-place=" << inPlace << ", silence=" << silence
                           << "): expected " << expected << ", got " << actual << '\n';
@@ -82,11 +96,14 @@ Sample32 verifyBlock(IAudioProcessor& processor, int32 frames, bool inPlace, uin
             }
             maxError = std::max(maxError, error);
         }
+        if (allZero) {
+            expectedSilence |= uint64{1} << channel;
+        }
 
         if (!inPlace) {
             require(input[channel] == original[channel], "out-of-place processing changed input");
         }
-        for (int32 frame = frames; frame < maxFrames; ++frame) {
+        for (size_t frame = frames; frame < kMaxFrames; ++frame) {
             const auto untouched = inPlace ? rendered[channel][frame] == original[channel][frame]
                                            : std::isnan(rendered[channel][frame]);
             require(untouched, "processing wrote past numSamples");
@@ -96,26 +113,70 @@ Sample32 verifyBlock(IAudioProcessor& processor, int32 frames, bool inPlace, uin
     return maxError;
 }
 
+void verifyEdgeCases(IAudioProcessor& processor) {
+    // Zero-frame parameter flush with no audio buses.
+    ProcessData flushData;
+    flushData.processMode = kRealtime;
+    flushData.symbolicSampleSize = kSample32;
+    flushData.numSamples = 0;
+    flushData.numInputs = 0;
+    flushData.numOutputs = 0;
+    require(processor.process(flushData) == kResultOk, "zero-frame flush failed");
+
+    // Active output bus with no input bus must emit clean silence.
+    std::array<std::array<Sample32, 64>, kChannels> output;
+    for (auto& plane : output) {
+        plane.fill(1.0f);
+    }
+    Sample32* outputBuffers[] = {output[0].data(), output[1].data()};
+    AudioBusBuffers outputBus;
+    outputBus.numChannels = static_cast<int32>(kChannels);
+    outputBus.silenceFlags = 0;
+    outputBus.channelBuffers32 = outputBuffers;
+
+    ProcessData noInputData;
+    noInputData.processMode = kRealtime;
+    noInputData.symbolicSampleSize = kSample32;
+    noInputData.numSamples = 64;
+    noInputData.numInputs = 0;
+    noInputData.numOutputs = 1;
+    noInputData.outputs = &outputBus;
+    require(processor.process(noInputData) == kResultOk, "no-input silence fill failed");
+    require(outputBus.silenceFlags == 3, "no-input output silenceFlags should be 3");
+    for (const auto& plane : output) {
+        require(std::all_of(plane.begin(), plane.end(), [](Sample32 s) { return s == 0.0f; }),
+                "no-input output buffer was not zeroed");
+    }
+}
+
 void verifyRate(IComponent& component, IAudioProcessor& processor, double sampleRate) {
-    ProcessSetup setup{kRealtime, kSample32, maxFrames, sampleRate};
+    ProcessSetup setup{kRealtime, kSample32, static_cast<int32>(kMaxFrames), sampleRate};
     require(processor.setupProcessing(setup) == kResultOk, "setupProcessing failed");
     require(component.setActive(true) == kResultOk, "activation failed");
     require(processor.setProcessing(true) == kResultOk, "start processing failed");
 
-    Sample32 maxError;
+    Sample32 maxError = 0;
+    size_t blocksVerified = 0;
     try {
         // Exercise process on a different thread from component setup, as a host does.
-        maxError = std::async(std::launch::async, [&processor] {
-            constexpr int32 blockSizes[] = {1, 17, 63, 64, 127, 128, 255, 256, 511, maxFrames};
+        const auto result = std::async(std::launch::async, [&processor] {
+            constexpr size_t blockSizes[] = {1, 17, 63, 64, 127, 128, 255, 256, 511, kMaxFrames};
+            constexpr uint64 silenceMasks[] = {0, 1, 2, 3};
             Sample32 error = 0;
+            size_t count = 0;
+            verifyEdgeCases(processor);
             for (const auto frames : blockSizes) {
-                error = std::max(error, verifyBlock(processor, frames, false, 0));
-                error = std::max(error, verifyBlock(processor, frames, true, 0));
-                error = std::max(error, verifyBlock(processor, frames, false, 1));
-                error = std::max(error, verifyBlock(processor, frames, false, 3));
+                for (const bool inPlace : {false, true}) {
+                    for (const auto silence : silenceMasks) {
+                        error = std::max(error, verifyBlock(processor, frames, inPlace, silence));
+                        ++count;
+                    }
+                }
             }
-            return error;
+            return std::pair<Sample32, size_t>{error, count};
         }).get();
+        maxError = result.first;
+        blocksVerified = result.second;
     } catch (...) {
         processor.setProcessing(false);
         component.setActive(false);
@@ -123,8 +184,8 @@ void verifyRate(IComponent& component, IAudioProcessor& processor, double sample
     }
     require(processor.setProcessing(false) == kResultOk, "stop processing failed");
     require(component.setActive(false) == kResultOk, "deactivation failed");
-    std::cout << sampleRate << " Hz: 40 stereo blocks matched gain " << gain
-              << " (1-512 frames, max absolute error " << maxError << ")\n";
+    std::cout << sampleRate << " Hz: " << blocksVerified << " stereo blocks matched gain " << kGain
+              << " (1-" << kMaxFrames << " frames, max absolute error " << maxError << ")\n";
 }
 
 }  // namespace
@@ -150,13 +211,19 @@ int main(int argc, const char* argv[]) {
         auto component = factory.createInstance<IComponent>(effect->ID());
         require(static_cast<bool>(component), "Could not create IComponent");
         require(component->initialize(&host) == kResultOk, "Component initialization failed");
+        ComponentGuard guard{component.get()};
+
         FUnknownPtr<IAudioProcessor> processor(component.get());
         require(static_cast<bool>(processor), "IAudioProcessor is missing");
-        require(processor->canProcessSampleSize(kSample32) == kResultOk, "Float32 is unsupported");
+        require(processor->canProcessSampleSize(kSample32) == kResultTrue, "Float32 is unsupported");
+        require(processor->canProcessSampleSize(kSample64) != kResultTrue, "Float64 should be unsupported");
 
         require(component->getBusCount(kAudio, kInput) == 1 &&
                     component->getBusCount(kAudio, kOutput) == 1,
                 "Expected one audio input and one audio output bus");
+        auto monoArrangement = SpeakerArr::kMono;
+        require(processor->setBusArrangements(&monoArrangement, 1, &monoArrangement, 1) == kResultFalse,
+                "Mono bus arrangement should be rejected");
         auto inputArrangement = SpeakerArr::kStereo;
         auto outputArrangement = SpeakerArr::kStereo;
         require(processor->setBusArrangements(&inputArrangement, 1, &outputArrangement, 1) ==
@@ -169,6 +236,7 @@ int main(int argc, const char* argv[]) {
 
         verifyRate(*component, *processor, 44100.0);
         verifyRate(*component, *processor, 48000.0);
+        guard.component = nullptr;
         require(component->terminate() == kResultOk, "Component termination failed");
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

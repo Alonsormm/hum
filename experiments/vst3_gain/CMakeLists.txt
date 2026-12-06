@@ -1,7 +1,15 @@
 cmake_minimum_required(VERSION 3.25)
 project(HumGainVST3 VERSION 0.1.0 LANGUAGES C CXX OBJCXX)
 
+if(NOT APPLE)
+  message(FATAL_ERROR "HumGainVST3 currently targets macOS ARM64 only.")
+endif()
+
 set(VST3_SDK_DIR "" CACHE PATH "Steinberg VST3 SDK checkout including submodules")
+if(NOT VST3_SDK_DIR OR NOT EXISTS "${VST3_SDK_DIR}/CMakeLists.txt")
+  message(FATAL_ERROR "Set VST3_SDK_DIR to a valid Steinberg VST3 SDK checkout.")
+endif()
+
 set(SMTG_ENABLE_VSTGUI_SUPPORT OFF)
 set(SMTG_ENABLE_VST3_PLUGIN_EXAMPLES OFF)
 set(SMTG_ENABLE_VST3_HOSTING_EXAMPLES ON)
@@ -18,10 +26,12 @@ set(public_sdk_SOURCE_DIR "${VST3_SDK_DIR}/public.sdk")
 smtg_add_vst3plugin(HumGain plugin.cpp)
 smtg_target_set_bundle(HumGain BUNDLE_IDENTIFIER org.hum-audio.experiments.gain COMPANY_NAME "Hum experiment")
 target_compile_features(HumGain PRIVATE cxx_std_17)
+target_compile_options(HumGain PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(HumGain PRIVATE sdk)
 
 set(HOST_MODULE "${VST3_SDK_DIR}/public.sdk/source/vst/hosting/module_mac.mm")
 set_source_files_properties("${HOST_MODULE}" PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+set_source_files_properties(verify.cpp PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wpedantic")
 add_executable(verify_gain verify.cpp "${HOST_MODULE}")
 target_compile_features(verify_gain PRIVATE cxx_std_17)
 target_link_libraries(verify_gain PRIVATE sdk_hosting "-framework Cocoa")
