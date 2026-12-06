@@ -116,3 +116,13 @@ impl Vst3Plugin for HumGain {
 }
 
 nice_export_vst3!(HumGain);
+
+impl ClapPlugin for HumGain {
+    const CLAP_ID: &'static str = "org.hum-audio.experiments.gain";
+    const CLAP_DESCRIPTION: Option<&'static str> = Some("Hum stereo gain");
+    const CLAP_MANUAL_URL: Option<&'static str> = None;
+    const CLAP_SUPPORT_URL: Option<&'static str> = None;
+    const CLAP_FEATURES: &'static [ClapFeature] = &[ClapFeature::AudioEffect, ClapFeature::Stereo];
+}
+
+nice_export_clap!(HumGain);

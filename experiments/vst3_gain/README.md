@@ -1,6 +1,28 @@
-# Hum Gain VST3 experiment
+# Hum Gain plug-in experiment
 
-macOS ARM64 VST3 stereo Float32 fixed-gain (`0.5`) prototype running Hum's `In.stereo`, `Mult.stereo`, and `SyncAudioHost` in a bundled Dart AOT worker.
+macOS ARM64 stereo Float32 fixed-gain (`0.5`) prototypes running Hum's `In.stereo`, `Mult.stereo`, and `SyncAudioHost` in a bundled Dart AOT worker.
+
+## Build and verify all formats
+
+On macOS 14 or newer, install Xcode, Flutter 3.50.1, Rust 1.100.0, and CMake 3.25+ (or `uvx`). The script downloads the pinned SDKs on first use. Set `VST3_SDK_DIR` to use an existing Steinberg checkout.
+
+```sh
+fvm install 3.50.1
+./experiments/vst3_gain/run-all.sh
+```
+
+The build saves the bundles and validation logs under `build/vst3_gain/formats`.
+
+| Format | Bundle |
+| --- | --- |
+| VST3 | `HumGainRust.vst3` |
+| CLAP | `HumGain.clap` |
+| AUv2 | `HumGainAUv2.component` |
+| AUv3 | `auv3-build/Release/HumGainAUv3.app`, containing `HumGain.appex` |
+
+VST3 and CLAP share one Rust wrapper. The Audio Units embed the CLAP bundle with the same Dart worker. All four report 64 samples of latency. The script checks 32-bit stereo gain and the stateful filter and saturator against fixed and variable block sizes. Both Audio Units also run through Apple's `auval`, with the AUv3 instantiated out of process. Validation removes the temporary Audio Unit registrations.
+
+If the user Audio Component Registrar keeps an old directory listing and prevents AUv2 discovery, close audio hosts and retry with `HUM_AUV2_REFRESH_REGISTRAR=1` to allow a restart of that user process.
 
 ## Run
 
