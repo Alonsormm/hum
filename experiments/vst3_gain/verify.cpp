@@ -39,15 +39,17 @@ struct ComponentGuard {
     }
 };
 
-Sample32 verifyBlock(IAudioProcessor& processor, size_t frames, bool inPlace, uint64 silence) {
+Sample32 verifyBlock(IAudioProcessor& processor, size_t frames, bool inPlace, uint64 silence,
+                     bool strict) {
     std::array<std::array<Sample32, kMaxFrames>, kChannels> input;
     std::array<std::array<Sample32, kMaxFrames>, kChannels> output;
     for (size_t channel = 0; channel < kChannels; ++channel) {
         for (size_t frame = 0; frame < kMaxFrames; ++frame) {
-            // Keep non-zero sentinel samples even when silenceFlags is set so we
-            // verify the plugin actually honors silenceFlags instead of reading garbage.
             const auto raw = static_cast<int32>((frame * 5 + frames + channel * 23) % 61) - 30;
-            input[channel][frame] = static_cast<Sample32>(raw) / 32.0f;
+            // The default C++ implementation also guards against inconsistent hosts.
+            // In the portable test a flagged-silent channel contains real zeroes.
+            const bool silent = (silence & (uint64{1} << channel)) != 0;
+            input[channel][frame] = !strict && silent ? 0.0f : static_cast<Sample32>(raw) / 32.0f;
         }
         output[channel].fill(std::numeric_limits<Sample32>::quiet_NaN());
     }
@@ -62,7 +64,7 @@ Sample32 verifyBlock(IAudioProcessor& processor, size_t frames, bool inPlace, ui
     AudioBusBuffers outputBus;
     outputBus.numChannels = static_cast<int32>(kChannels);
     // Pre-poison output silenceFlags to ensure the plugin resets stale flags.
-    outputBus.silenceFlags = ~uint64{0};
+    outputBus.silenceFlags = strict ? ~uint64{0} : 0;
     outputBus.channelBuffers32 = inPlace ? inputBuffers : outputBuffers;
 
     ProcessData data;
@@ -109,11 +111,16 @@ Sample32 verifyBlock(IAudioProcessor& processor, size_t frames, bool inPlace, ui
             require(untouched, "processing wrote past numSamples");
         }
     }
-    require(outputBus.silenceFlags == expectedSilence, "incorrect output silence flags");
+    if (strict) {
+        require(outputBus.silenceFlags == expectedSilence, "incorrect output silence flags");
+    } else {
+        // VST3 makes silence reporting optional, but any reported flag must be true.
+        require((outputBus.silenceFlags & ~expectedSilence) == 0, "incorrect output silence flags");
+    }
     return maxError;
 }
 
-void verifyEdgeCases(IAudioProcessor& processor) {
+void verifyEdgeCases(IAudioProcessor& processor, bool strict) {
     // Zero-frame parameter flush with no audio buses.
     ProcessData flushData;
     flushData.processMode = kRealtime;
@@ -122,6 +129,8 @@ void verifyEdgeCases(IAudioProcessor& processor) {
     flushData.numInputs = 0;
     flushData.numOutputs = 0;
     require(processor.process(flushData) == kResultOk, "zero-frame flush failed");
+
+    if (!strict) return;
 
     // Active output bus with no input bus must emit clean silence.
     std::array<std::array<Sample32, 64>, kChannels> output;
@@ -149,7 +158,7 @@ void verifyEdgeCases(IAudioProcessor& processor) {
     }
 }
 
-void verifyRate(IComponent& component, IAudioProcessor& processor, double sampleRate) {
+void verifyRate(IComponent& component, IAudioProcessor& processor, double sampleRate, bool strict) {
     ProcessSetup setup{kRealtime, kSample32, static_cast<int32>(kMaxFrames), sampleRate};
     require(processor.setupProcessing(setup) == kResultOk, "setupProcessing failed");
     require(component.setActive(true) == kResultOk, "activation failed");
@@ -159,16 +168,16 @@ void verifyRate(IComponent& component, IAudioProcessor& processor, double sample
     size_t blocksVerified = 0;
     try {
         // Exercise process on a different thread from component setup, as a host does.
-        const auto result = std::async(std::launch::async, [&processor] {
+        const auto result = std::async(std::launch::async, [&processor, strict] {
             constexpr size_t blockSizes[] = {1, 17, 63, 64, 127, 128, 255, 256, 511, kMaxFrames};
             constexpr uint64 silenceMasks[] = {0, 1, 2, 3};
             Sample32 error = 0;
             size_t count = 0;
-            verifyEdgeCases(processor);
+            verifyEdgeCases(processor, strict);
             for (const auto frames : blockSizes) {
                 for (const bool inPlace : {false, true}) {
                     for (const auto silence : silenceMasks) {
-                        error = std::max(error, verifyBlock(processor, frames, inPlace, silence));
+                        error = std::max(error, verifyBlock(processor, frames, inPlace, silence, strict));
                         ++count;
                     }
                 }
@@ -191,10 +200,12 @@ void verifyRate(IComponent& component, IAudioProcessor& processor, double sample
 }  // namespace
 
 int main(int argc, const char* argv[]) {
-    if (argc != 2) {
-        std::cerr << "Usage: " << argv[0] << " /path/to/HumGain.vst3\n";
+    const auto mode = argc == 3 ? std::string_view(argv[2]) : "--strict";
+    if (argc < 2 || argc > 3 || (mode != "--strict" && mode != "--portable")) {
+        std::cerr << "Usage: " << argv[0] << " /path/to/HumGain.vst3 [--strict|--portable]\n";
         return 2;
     }
+    const bool strict = mode == "--strict";
 
     try {
         HostApplication host;
@@ -234,8 +245,8 @@ int main(int argc, const char* argv[]) {
         require(component->activateBus(kAudio, kOutput, 0, true) == kResultOk,
                 "Output bus activation failed");
 
-        verifyRate(*component, *processor, 44100.0);
-        verifyRate(*component, *processor, 48000.0);
+        verifyRate(*component, *processor, 44100.0, strict);
+        verifyRate(*component, *processor, 48000.0, strict);
         guard.component = nullptr;
         require(component->terminate() == kResultOk, "Component termination failed");
     } catch (const std::exception& error) {

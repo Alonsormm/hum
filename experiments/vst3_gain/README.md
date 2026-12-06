@@ -16,6 +16,20 @@ VST3_SDK_DIR="$PWD/build/vst3sdk" ./experiments/vst3_gain/run.sh
 
 Output bundle: `build/vst3_gain/VST3/Release/HumGain.vst3` (validated with Steinberg `validator` and `verify_gain`).
 
+## Rust VST3 wrapper
+
+On macOS 14 or newer, add `--rust` to build `HumGainRust.vst3` with Rust 1.100.0 and [nice-plug](https://docs.rs/nice-plug/0.4.2/nice_plug/). It uses the same Dart AOT worker and test audio as the C++ wrapper.
+
+```sh
+VST3_SDK_DIR="$PWD/build/vst3sdk" ./experiments/vst3_gain/run.sh --rust
+```
+
+The Rust test supplies zero samples on silent channels and treats silence flags as optional. The C++ test also checks its handling of an omitted input bus and inconsistent input flags.
+
+Both wrappers exchange audio synchronously with the worker. [`hum_cpal`](../../packages/hum_cpal/rust/src/playback.rs) demonstrates how to move this wait off the audio callback with preallocated SPSC queues. [`hum_codecs`](../../packages/hum_codecs/hook/build.dart) demonstrates building a native Rust asset for an app that starts in Dart. With VST3, the audio host starts in native code.
+
+The [headless Flutter probe](embed_probe/README.md) also passes one stereo block from a native thread to a Dart AOT child isolate through Rust-owned memory in the same process.
+
 ## Dart AOT / Rust thread probe
 
 Reproduces the `NativeCallable.isolateLocal` / `isolateGroupBound` foreign-thread abort on macOS (requires Rust with edition 2024 and Dart; set `DART` if needed):

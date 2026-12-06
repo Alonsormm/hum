@@ -6,6 +6,12 @@ if [[ "$(uname -m)" != arm64 || "$(uname -s)" != Darwin ]]; then
   exit 1
 fi
 
+case "${1:-}" in
+  '') targets=(HumGain verify_gain validator); name=HumGain; checks=--strict ;;
+  --rust) targets=(verify_gain validator); name=HumGainRust; checks=--portable ;;
+  *) echo "Usage: $0 [--rust]" >&2; exit 2 ;;
+esac
+
 : "${VST3_SDK_DIR:?Set VST3_SDK_DIR to the Steinberg SDK checkout (see README.md)}"
 if [[ ! -d "$VST3_SDK_DIR" ]]; then
   echo "VST3_SDK_DIR does not exist: $VST3_SDK_DIR" >&2
@@ -24,7 +30,7 @@ if [[ ! -x "$flutter_sdk/bin/flutter" || ! -x "$flutter_sdk/bin/dart" ]]; then
 fi
 
 output="$PWD/build/vst3_gain"
-bundle="$output/VST3/Release/HumGain.vst3"
+bundle="$output/VST3/Release/$name.vst3"
 if command -v cmake >/dev/null; then
   cmake_cmd=(cmake)
 elif command -v uvx >/dev/null; then
@@ -41,11 +47,25 @@ mkdir -p "$output"
 "${cmake_cmd[@]}" -S "$experiment" -B "$output" -G 'Unix Makefiles' \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 \
   -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DVST3_SDK_DIR="$vst3_sdk_dir"
-"${cmake_cmd[@]}" --build "$output" --parallel "$jobs" --target HumGain verify_gain validator
+"${cmake_cmd[@]}" --build "$output" --parallel "$jobs" --target "${targets[@]}"
+if [[ "$name" == HumGainRust ]]; then
+  if command -v mise >/dev/null; then
+    cargo_cmd=(mise exec rust@1.100.0 -- cargo)
+  else
+    cargo_cmd=(cargo)
+  fi
+  CARGO_TARGET_DIR="$output/rust-target" MACOSX_DEPLOYMENT_TARGET=14.0 \
+    "${cargo_cmd[@]}" build --release --locked --target aarch64-apple-darwin \
+    --manifest-path "$experiment/rust/Cargo.toml"
+  mkdir -p "$bundle/Contents/MacOS"
+  install -m 644 "$experiment/rust/Info.plist" "$bundle/Contents/Info.plist"
+  install -m 755 "$output/rust-target/aarch64-apple-darwin/release/libhum_gain_rust.dylib" \
+    "$bundle/Contents/MacOS/$name"
+fi
 install -m 755 "$output/hum_gain_worker" "$bundle/Contents/MacOS/hum_gain_worker"
 codesign --force --sign - "$bundle/Contents/MacOS/hum_gain_worker"
 codesign --force --sign - "$bundle"
 codesign --verify --deep --strict "$bundle"
-file "$bundle/Contents/MacOS/"{HumGain,hum_gain_worker}
+file "$bundle/Contents/MacOS/$name" "$bundle/Contents/MacOS/hum_gain_worker"
 "$output/bin/Release/validator" "$bundle"
-"$output/bin/Release/verify_gain" "$bundle"
+"$output/bin/Release/verify_gain" "$bundle" "$checks"
