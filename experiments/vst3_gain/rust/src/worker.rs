@@ -25,6 +25,13 @@ unsafe extern "C" {
 pub struct Worker {
     stream: Option<UnixStream>,
     pid: libc::pid_t,
+    state: StreamState,
+}
+
+enum StreamState {
+    Ready,
+    Processed,
+    ResetPending,
 }
 
 impl Worker {
@@ -39,6 +46,7 @@ impl Worker {
             CString::new(sample_rate.to_string())?,
             CString::new(max_frames.to_string())?,
             CString::new(IPC_FD.to_string())?,
+            c"--streaming".to_owned(),
         ];
         let pid = spawn_worker(&args, child.as_raw_fd())?;
         drop(child);
@@ -46,6 +54,7 @@ impl Worker {
         let worker = Self {
             stream: Some(host),
             pid,
+            state: StreamState::Ready,
         };
         let stream = worker.stream.as_ref().expect("worker was just created");
         let mut ready = [0; 4];
@@ -59,6 +68,12 @@ impl Worker {
         Ok(worker)
     }
 
+    pub fn defer_reset(&mut self) {
+        if matches!(self.state, StreamState::Processed) {
+            self.state = StreamState::ResetPending;
+        }
+    }
+
     pub fn exchange(&mut self, frames: u32, audio: &mut [f32]) -> bool {
         let Some(stream) = self.stream.as_mut() else {
             return false;
@@ -69,11 +84,20 @@ impl Worker {
             slice::from_raw_parts_mut(audio.as_mut_ptr().cast::<u8>(), size_of_val(audio))
         };
         let deadline = Instant::now() + AUDIO_TIMEOUT;
-        if write_all(stream, &frames.to_ne_bytes(), deadline)
+        // Zero frames is a control packet. Send it with the next audio request
+        // so a host reset does not wait for the worker.
+        let reset = if matches!(self.state, StreamState::ResetPending) {
+            write_all(stream, &0_i32.to_ne_bytes(), deadline)
+        } else {
+            Ok(())
+        };
+        if reset
+            .and_then(|()| write_all(stream, &frames.to_ne_bytes(), deadline))
             .and_then(|()| write_all(stream, bytes, deadline))
             .and_then(|()| read_all(stream, bytes, deadline))
             .is_ok()
         {
+            self.state = StreamState::Processed;
             return true;
         }
         // A partial transaction cannot be retried without breaking framing. Release the

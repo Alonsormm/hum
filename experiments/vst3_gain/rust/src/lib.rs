@@ -7,6 +7,8 @@ use std::sync::Arc;
 use worker::Worker;
 
 const MAX_FRAMES: u32 = 1 << 20;
+// The streaming Dart worker buffers one Hum vector.
+const STREAM_LATENCY_FRAMES: u32 = 64;
 
 #[derive(Default, Params)]
 struct GainParams {}
@@ -42,7 +44,7 @@ impl Plugin for HumGain {
         &mut self,
         _layout: &AudioIOLayout,
         config: &BufferConfig,
-        _context: &mut impl ActivateContext<Self>,
+        context: &mut impl ActivateContext<Self>,
     ) -> bool {
         self.deactivate();
         if !(1.0..=1e7).contains(&config.sample_rate)
@@ -60,6 +62,9 @@ impl Plugin for HumGain {
         }
         self.audio.resize(samples, 0.0);
         self.worker = Worker::start(config.sample_rate.round() as u32, config.max_buffer_size).ok();
+        if self.worker.is_some() {
+            context.set_latency_samples(STREAM_LATENCY_FRAMES);
+        }
         self.worker.is_some()
     }
 
@@ -92,6 +97,12 @@ impl Plugin for HumGain {
             output.fill(0.0);
         }
         ProcessStatus::Normal
+    }
+
+    fn reset(&mut self) {
+        if let Some(worker) = self.worker.as_mut() {
+            worker.defer_reset();
+        }
     }
 
     fn deactivate(&mut self) {

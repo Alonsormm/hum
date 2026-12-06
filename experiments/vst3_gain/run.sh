@@ -62,10 +62,26 @@ if [[ "$name" == HumGainRust ]]; then
   install -m 755 "$output/rust-target/aarch64-apple-darwin/release/libhum_gain_rust.dylib" \
     "$bundle/Contents/MacOS/$name"
 fi
-install -m 755 "$output/hum_gain_worker" "$bundle/Contents/MacOS/hum_gain_worker"
-codesign --force --sign - "$bundle/Contents/MacOS/hum_gain_worker"
-codesign --force --sign - "$bundle"
-codesign --verify --deep --strict "$bundle"
+install_worker() {
+  local worker="$1" plugin="$2"
+  install -m 755 "$worker" "$plugin/Contents/MacOS/hum_gain_worker"
+  codesign --force --sign - "$plugin/Contents/MacOS/hum_gain_worker"
+  codesign --force --sign - "$plugin"
+  codesign --verify --deep --strict "$plugin"
+}
+
+install_worker "$output/hum_gain_worker" "$bundle"
 file "$bundle/Contents/MacOS/$name" "$bundle/Contents/MacOS/hum_gain_worker"
 "$output/bin/Release/validator" "$bundle"
 "$output/bin/Release/verify_gain" "$bundle" "$checks"
+
+if [[ "$name" == HumGainRust ]]; then
+  # Keep the gain bundle intact while running a separate graph in the same wrapper.
+  stateful="$output/stateful"
+  mkdir -p "$stateful"
+  "$flutter_sdk/bin/dart" compile exe "$experiment/stateful_probe.dart" -o "$stateful/worker"
+  "$stateful/worker" --fixture "$stateful/fixture.bin"
+  ditto "$bundle" "$stateful/$name.vst3"
+  install_worker "$stateful/worker" "$stateful/$name.vst3"
+  "$output/bin/Release/verify_gain" "$stateful/$name.vst3" --fixture "$stateful/fixture.bin"
+fi

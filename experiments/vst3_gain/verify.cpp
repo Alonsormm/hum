@@ -7,12 +7,16 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <fstream>
 #include <future>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -21,8 +25,11 @@ using namespace Steinberg::Vst;
 
 constexpr size_t kChannels = 2;
 constexpr size_t kMaxFrames = 512;
+constexpr size_t kLatency = 64;
 constexpr Sample32 kGain = 0.5f;
 constexpr Sample32 kTolerance = 1e-7f;
+constexpr size_t kBlockSizes[] = {1, 17, 63, 64, 127, 128, 255, 256, 511, kMaxFrames};
+using StereoBlock = std::array<std::array<Sample32, kMaxFrames>, kChannels>;
 
 void require(bool condition, std::string_view operation) {
     if (!condition) {
@@ -40,19 +47,9 @@ struct ComponentGuard {
 };
 
 Sample32 verifyBlock(IAudioProcessor& processor, size_t frames, bool inPlace, uint64 silence,
-                     bool strict) {
-    std::array<std::array<Sample32, kMaxFrames>, kChannels> input;
-    std::array<std::array<Sample32, kMaxFrames>, kChannels> output;
-    for (size_t channel = 0; channel < kChannels; ++channel) {
-        for (size_t frame = 0; frame < kMaxFrames; ++frame) {
-            const auto raw = static_cast<int32>((frame * 5 + frames + channel * 23) % 61) - 30;
-            // The default C++ implementation also guards against inconsistent hosts.
-            // In the portable test a flagged-silent channel contains real zeroes.
-            const bool silent = (silence & (uint64{1} << channel)) != 0;
-            input[channel][frame] = !strict && silent ? 0.0f : static_cast<Sample32>(raw) / 32.0f;
-        }
-        output[channel].fill(std::numeric_limits<Sample32>::quiet_NaN());
-    }
+                     bool strict, StereoBlock& input, const StereoBlock& expected) {
+    StereoBlock output;
+    for (auto& plane : output) plane.fill(std::numeric_limits<Sample32>::quiet_NaN());
     const auto original = input;
     Sample32* inputBuffers[] = {input[0].data(), input[1].data()};
     Sample32* outputBuffers[] = {output[0].data(), output[1].data()};
@@ -81,20 +78,19 @@ Sample32 verifyBlock(IAudioProcessor& processor, size_t frames, bool inPlace, ui
     uint64 expectedSilence = 0;
     const auto& rendered = inPlace ? input : output;
     for (size_t channel = 0; channel < kChannels; ++channel) {
-        const bool channelSilent = (silence & (uint64{1} << channel)) != 0;
         bool allZero = true;
         for (size_t frame = 0; frame < frames; ++frame) {
-            const auto expected = channelSilent ? 0.0f : kGain * original[channel][frame];
-            if (expected != 0.0f) {
+            const auto reference = expected[channel][frame];
+            if (reference != 0.0f) {
                 allZero = false;
             }
             const auto actual = rendered[channel][frame];
-            const auto error = std::abs(actual - expected);
+            const auto error = std::abs(actual - reference);
             if (!(error <= kTolerance)) {
                 std::cerr << "Block " << frames << ", channel " << channel << ", frame " << frame
                           << " (in-place=" << inPlace << ", silence=" << silence
-                          << "): expected " << expected << ", got " << actual << '\n';
-                throw std::runtime_error("gain verification failed");
+                          << "): expected " << reference << ", got " << actual << '\n';
+                throw std::runtime_error("sample verification failed");
             }
             maxError = std::max(maxError, error);
         }
@@ -158,54 +154,159 @@ void verifyEdgeCases(IAudioProcessor& processor, bool strict) {
     }
 }
 
-void verifyRate(IComponent& component, IAudioProcessor& processor, double sampleRate, bool strict) {
+template <typename Verify>
+void whileActive(IComponent& component, IAudioProcessor& processor, double sampleRate,
+                 size_t latency, Verify verify) {
     ProcessSetup setup{kRealtime, kSample32, static_cast<int32>(kMaxFrames), sampleRate};
     require(processor.setupProcessing(setup) == kResultOk, "setupProcessing failed");
     require(component.setActive(true) == kResultOk, "activation failed");
-    require(processor.setProcessing(true) == kResultOk, "start processing failed");
+    try {
+        require(processor.getLatencySamples() == latency, "incorrect reported latency");
+        verify();
+    } catch (...) {
+        component.setActive(false);
+        throw;
+    }
+    require(component.setActive(false) == kResultOk, "deactivation failed");
+}
 
-    Sample32 maxError = 0;
-    size_t blocksVerified = 0;
+template <typename Verify>
+auto runAudioPass(IAudioProcessor& processor, Verify verify) {
+    require(processor.setProcessing(true) == kResultOk, "start processing failed");
+    decltype(verify()) result;
     try {
         // Exercise process on a different thread from component setup, as a host does.
-        const auto result = std::async(std::launch::async, [&processor, strict] {
-            constexpr size_t blockSizes[] = {1, 17, 63, 64, 127, 128, 255, 256, 511, kMaxFrames};
-            constexpr uint64 silenceMasks[] = {0, 1, 2, 3};
+        result = std::async(std::launch::async, verify).get();
+    } catch (...) {
+        processor.setProcessing(false);
+        throw;
+    }
+    require(processor.setProcessing(false) == kResultOk, "stop processing failed");
+    return result;
+}
+
+void verifyRate(IComponent& component, IAudioProcessor& processor, double sampleRate, bool strict) {
+    const auto latency = strict ? 0 : kLatency;
+    whileActive(component, processor, sampleRate, latency, [&] {
+        const auto [maxError, blocksVerified] = runAudioPass(processor, [&] {
             Sample32 error = 0;
             size_t count = 0;
+            size_t cursor = 0;
+            std::array<std::array<Sample32, kLatency>, kChannels> delayed{};
             verifyEdgeCases(processor, strict);
-            for (const auto frames : blockSizes) {
+            for (const auto frames : kBlockSizes) {
                 for (const bool inPlace : {false, true}) {
-                    for (const auto silence : silenceMasks) {
-                        error = std::max(error, verifyBlock(processor, frames, inPlace, silence, strict));
+                    for (const uint64 silence : {0, 1, 2, 3}) {
+                        StereoBlock input;
+                        StereoBlock expected;
+                        for (size_t channel = 0; channel < kChannels; ++channel) {
+                            const bool silent = (silence & (uint64{1} << channel)) != 0;
+                            for (size_t frame = 0; frame < kMaxFrames; ++frame) {
+                                const auto raw = static_cast<int32>((frame * 5 + frames + channel * 23) % 61) - 30;
+                                const auto sample = static_cast<Sample32>(raw) / 32.0f;
+                                // Only the strict C++ check puts nonzero data behind a silent flag.
+                                input[channel][frame] = !strict && silent ? 0.0f : sample;
+                                if (frame >= frames) continue;
+                                const auto result = silent ? 0.0f : kGain * sample;
+                                if (strict) {
+                                    expected[channel][frame] = result;
+                                } else {
+                                    auto& pending = delayed[channel][(cursor + frame) % kLatency];
+                                    expected[channel][frame] = pending;
+                                    pending = result;
+                                }
+                            }
+                        }
+                        error = std::max(error, verifyBlock(processor, frames, inPlace, silence,
+                                                           strict, input, expected));
+                        cursor += frames;
                         ++count;
                     }
                 }
             }
-            return std::pair<Sample32, size_t>{error, count};
-        }).get();
-        maxError = result.first;
-        blocksVerified = result.second;
-    } catch (...) {
-        processor.setProcessing(false);
-        component.setActive(false);
-        throw;
+            return std::pair{error, count};
+        });
+        std::cout << sampleRate << " Hz: " << blocksVerified << " stereo blocks matched gain " << kGain
+                  << " (1-" << kMaxFrames << " frames, latency " << latency << " samples, max absolute error "
+                  << maxError << ")\n";
+    });
+}
+
+struct Fixture {
+    std::uint32_t sampleRate;
+    std::uint32_t frames;
+    std::array<std::vector<Sample32>, 2 * kChannels> planes;
+};
+
+Fixture loadFixture(const char* path) {
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    require(file.is_open(), "could not open fixture");
+    const auto fileSize = file.tellg();
+    file.seekg(0);
+    std::array<std::uint32_t, 2> header;
+    require(static_cast<bool>(file.read(reinterpret_cast<char*>(header.data()), sizeof(header))),
+            "could not read fixture header");
+    Fixture fixture{header[0], header[1], {}};
+    require(fixture.sampleRate > 0 && fixture.frames > 0 && fixture.frames % kLatency == 0,
+            "fixture must contain complete Hum vectors");
+    const auto planeSize = static_cast<std::streamsize>(static_cast<size_t>(fixture.frames) * sizeof(Sample32));
+    const auto payloadSize = static_cast<std::streamoff>(fixture.planes.size()) * planeSize;
+    require(fileSize == static_cast<std::streamoff>(sizeof(header)) + payloadSize,
+            "incorrect fixture size");
+    for (auto& plane : fixture.planes) {
+        plane.resize(fixture.frames);
+        require(static_cast<bool>(file.read(reinterpret_cast<char*>(plane.data()), planeSize)),
+                "could not read fixture samples");
     }
-    require(processor.setProcessing(false) == kResultOk, "stop processing failed");
-    require(component.setActive(false) == kResultOk, "deactivation failed");
-    std::cout << sampleRate << " Hz: " << blocksVerified << " stereo blocks matched gain " << kGain
-              << " (1-" << kMaxFrames << " frames, max absolute error " << maxError << ")\n";
+    return fixture;
+}
+
+void verifyFixture(IComponent& component, IAudioProcessor& processor, const Fixture& fixture) {
+    // Stop and restart processing between schedules on the same active component.
+    whileActive(component, processor, fixture.sampleRate, kLatency, [&] {
+        for (const bool variable : {false, true}) {
+            const auto [maxError, blocksVerified] = runAudioPass(processor, [&] {
+                Sample32 error = 0;
+                size_t count = 0;
+                const auto total = static_cast<size_t>(fixture.frames) + kLatency;
+                for (size_t offset = 0; offset < total; ++count) {
+                    const auto blockSize = variable ? kBlockSizes[count % std::size(kBlockSizes)] : kLatency;
+                    const auto frames = std::min(blockSize, total - offset);
+                    StereoBlock input{};
+                    StereoBlock expected;
+                    for (size_t channel = 0; channel < kChannels; ++channel) {
+                        // The final vector of zero input drains the delayed fixture output.
+                        for (size_t frame = 0; frame < frames; ++frame) {
+                            const auto index = offset + frame;
+                            if (index < fixture.frames) input[channel][frame] = fixture.planes[channel][index];
+                            expected[channel][frame] = index < kLatency
+                                ? 0.0f : fixture.planes[kChannels + channel][index - kLatency];
+                        }
+                    }
+                    error = std::max(error, verifyBlock(processor, frames, count % 2 != 0, 0,
+                                                       false, input, expected));
+                    offset += frames;
+                }
+                return std::pair{error, count};
+            });
+            std::cout << fixture.sampleRate << " Hz: " << fixture.frames << " fixture frames matched after "
+                      << kLatency << " samples of latency (" << blocksVerified
+                      << (variable ? " variable" : " aligned") << " blocks, max absolute error "
+                      << maxError << ")\n";
+        }
+    });
 }
 
 }  // namespace
 
 int main(int argc, const char* argv[]) {
-    const auto mode = argc == 3 ? std::string_view(argv[2]) : "--strict";
-    if (argc < 2 || argc > 3 || (mode != "--strict" && mode != "--portable")) {
-        std::cerr << "Usage: " << argv[0] << " /path/to/HumGain.vst3 [--strict|--portable]\n";
+    const auto mode = argc >= 3 ? std::string_view(argv[2]) : "--strict";
+    const bool fixtureMode = argc == 4 && mode == "--fixture";
+    const bool gainMode = argc >= 2 && argc <= 3 && (mode == "--strict" || mode == "--portable");
+    if (!fixtureMode && !gainMode) {
+        std::cerr << "Usage: " << argv[0] << " /path/to/HumGain.vst3 [--strict|--portable|--fixture PATH]\n";
         return 2;
     }
-    const bool strict = mode == "--strict";
 
     try {
         HostApplication host;
@@ -245,8 +346,12 @@ int main(int argc, const char* argv[]) {
         require(component->activateBus(kAudio, kOutput, 0, true) == kResultOk,
                 "Output bus activation failed");
 
-        verifyRate(*component, *processor, 44100.0, strict);
-        verifyRate(*component, *processor, 48000.0, strict);
+        if (fixtureMode) {
+            verifyFixture(*component, *processor, loadFixture(argv[3]));
+        } else {
+            verifyRate(*component, *processor, 44100.0, mode == "--strict");
+            verifyRate(*component, *processor, 48000.0, mode == "--strict");
+        }
         guard.component = nullptr;
         require(component->terminate() == kResultOk, "Component termination failed");
     } catch (const std::exception& error) {
