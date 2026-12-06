@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.25)
+project(HumGainAUv2 VERSION 0.1.0 LANGUAGES C CXX OBJC OBJCXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CLAP_WRAPPER_COPY_AFTER_BUILD OFF)
+add_subdirectory("${CLAP_WRAPPER_SOURCE}" clap-wrapper EXCLUDE_FROM_ALL)
+
+add_library(HumGainAUv2 MODULE)
+set_target_properties(HumGainAUv2 PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+target_add_auv2_wrapper(
+    TARGET HumGainAUv2
+    OUTPUT_NAME HumGainAUv2
+    BUNDLE_IDENTIFIER org.hum-audio.experiments.gain-auv2
+    BUNDLE_VERSION ${PROJECT_VERSION}
+    PREFER_CMAKE_AUV2_CONFIGURATION ON
+    INSTRUMENT_TYPE aufx
+    MANUFACTURER_CODE HuMx
+    MANUFACTURER_NAME "Hum Experiment"
+    SUBTYPE_CODE HgV2
+)

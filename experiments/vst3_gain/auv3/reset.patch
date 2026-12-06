@@ -1,0 +1,38 @@
+--- a/src/detail/auv3/auv3_audiounit.mm
++++ b/src/detail/auv3/auv3_audiounit.mm
+@@ -2446,6 +2446,19 @@
+   AUV3LOG("deallocateRenderResources: completed");
+ }
+
++- (void)reset
++{
++  [super reset];
++  if (!_impl) return;
++
++  ClapWrapper::detail::shared::SpinLockGuard processGuard(_impl->_processLock);
++  if (!_impl->_initialized || !_impl->_plugin) return;
++
++  // Plugin::reset claims CLAP audio-thread identity for this call.
++  _impl->_plugin->reset();
++  if (_impl->_processAdapter) _impl->_processAdapter->invalidateRenderCycle();
++}
++
+ // --- Render block ---
+
+ - (AUInternalRenderBlock)internalRenderBlock
+--- a/src/detail/auv3/process.h
++++ b/src/detail/auv3/process.h
+@@ -63,6 +63,13 @@
+                             AVAudioFrameCount frameCount, NSInteger outputBusNumber,
+                             AudioBufferList *outputData, const AURenderEvent *realtimeEventListHead,
+                             AURenderPullInputBlock __unsafe_unretained pullInputBlock);
++
++  // Reset can cause the host to reuse the preceding cycle's timestamp.
++  // The caller holds the same lock that serializes process().
++  void invalidateRenderCycle()
++  {
++    _lastProcessedSampleTime = std::numeric_limits<double>::quiet_NaN();
++  }
+
+   // Provide transport/musical context from the host
+   void setTransportStateBlock(AUHostTransportStateBlock __nullable block);

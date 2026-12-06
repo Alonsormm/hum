@@ -1,0 +1,12 @@
+[package]
+name = "hum-gain-rust"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+libc = "=0.2.191"
+nice-plug = { version = "=0.4.2", default-features = false, features = ["vst3"] }
